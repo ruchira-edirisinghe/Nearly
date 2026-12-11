@@ -4,4 +4,11 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- Launch screen: the icon on the night sky, handed straight to the animated preloader. -->
+    <style name="Theme.Nearly.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/night</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/brand_art</item>
+        <item name="postSplashScreenTheme">@style/Theme.Nearly</item>
+    </style>
 </resources>
