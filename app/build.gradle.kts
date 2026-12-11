@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.coroutines.play.services)
     implementation(libs.serialization.json)
     implementation(libs.play.services.location)
+    implementation(libs.osmdroid)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
