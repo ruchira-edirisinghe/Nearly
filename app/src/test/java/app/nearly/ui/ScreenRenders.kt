@@ -29,6 +29,7 @@ import app.nearly.tracking.LiveTrip
 import app.nearly.ui.screens.HomeScreen
 import app.nearly.ui.screens.LiveTripScreen
 import app.nearly.ui.screens.PermissionsScreen
+import app.nearly.ui.screens.Preloader
 import app.nearly.ui.screens.SettingsScreen
 import app.nearly.ui.screens.StatsScreen
 import app.nearly.ui.screens.TripsScreen
@@ -149,6 +150,21 @@ class ScreenRenders {
     @Test fun settingsLight() = settings(false)
 
     @Test fun permissions() = render("08-permissions", false) { PermissionsScreen(onDone = {}) }
+
+    /** Frames of the opening animation, as a filmstrip. */
+    @Test fun preloader() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { NearlyTheme(ThemeChoice.DARK) { Preloader(onFinished = {}) } }
+        var t = 0L
+        listOf(0L, 250L, 600L, 1000L, 1500L, 2050L).forEachIndexed { i, at ->
+            rule.mainClock.advanceTimeBy(at - t); t = at
+            rule.waitForIdle()
+            val view = rule.activity.window.decorView
+            val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bmp))
+            File("build/renders").apply { mkdirs() }.resolve("00-preloader-$i.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
 
     // First run: no trips or places yet, so the illustrated empty states show.
     @Test fun homeEmpty() = render("11-home-empty", true) { Shell(Tab.HOME) { HomeScreen(null, emptyList(), emptyList(), pad, {}, {}, {}) } }
