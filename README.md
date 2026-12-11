@@ -93,6 +93,19 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
     <td align="center"><img src="docs/screenshots/13-stats-empty-dark.png" width="200"><br><sub><b>Stats</b> waiting to wake up</sub></td>
     <td align="center"><img src="docs/screenshots/05-trips-dark.png" width="200"><br><sub><b>Trips</b> at night</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/14-home-usual-light.png" width="200"><br><sub><b>Your usual</b>, one tap to the trip you take at this hour</sub></td>
+    <td align="center"><img src="docs/screenshots/15-place-editor-dark.png" width="200"><br><sub><b>Saved places</b> with a name, emoji and wake distance</sub></td>
+    <td align="center"><img src="docs/screenshots/19-update-light.png" width="200"><br><sub><b>Updates</b> found and installed from the app</sub></td>
+    <td align="center"><img src="docs/screenshots/03-live-trip-light.png" width="200"><br><sub><b>Share ETA</b> and <b>End trip</b> always in reach</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/17-notification-light.png" width="100%"><br><sub><b>Trip notification</b>: your train riding the line to your stop</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/18-widget-light.png" width="100%"><br><sub><b>Widget</b> in three sizes: live trip, or where to next</sub></td>
+  </tr>
 </table>
 
 <details>
@@ -115,6 +128,8 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
 - **Swipe up to dismiss**, so a sleepy tap can't switch it off
 - **Snooze by distance**: rings again 500 m closer, or after 3 minutes if the train is sitting at a station
 - An **early heads-up** notification further out (5 km by default)
+- **Says your stop out loud**: "Wake up. Mirigama is 2 kilometres away"
+- Optional **torch flash** for noisy carriages and deep sleepers
 - Pick your own ringtone, or test the alarm from Settings
 
 </td><td width="50%" valign="top">
@@ -156,11 +171,13 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
 </td><td valign="top">
 
 ### 🧩 Little things
-- Saved places and one-tap **Go again**
-- **Share ETA** with someone waiting for you
-- Home-screen **widget** and a **Quick Settings tile**
-- Day, night or follow-the-system themes
-- Wake by distance or by time, set per trip
+- Saved places with an **emoji**, their own travel mode and wake distance, and one-tap **Go again**
+- **Your usual around now**: Home suggests the trip you take at this time of day
+- Long-press the app icon for **shortcuts** to your saved places
+- **Share ETA** with someone waiting for you, from the trip or the notification
+- **Search** your trips, and **Undo** a delete
+- **Back up and restore** places, trips and settings to a file
+- A **Quick Settings tile**, day, night or follow-the-system themes, and wake by distance or by time
 
 </td></tr>
 <tr><td valign="top">
@@ -174,7 +191,23 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
 
 </td><td valign="top">
 
-### 🎨 Night-time art
+### 🔔 Notification and widget
+- The ongoing trip notification draws your **train, bus or car riding a line** to your stop, with the alarm zone marked
+- Expand it for the sleeping commuter, distance, time left, arrival time and speed, plus **Share ETA** and **End trip**
+- A home-screen **widget** that adapts to its size: the live trip on a sky card, or "Where to?" with your usual trip and saved places
+
+</td></tr>
+<tr><td valign="top">
+
+### 🔄 Keeps itself up to date
+- Checks GitHub for a new version **whenever you open the app**
+- Shows what's new, **downloads inside the app** and hands it to Android's installer
+- Never installs during a trip, and you can skip a version or turn checks off
+
+</td><td valign="top">
+
+### 🎨 Day and night art
+- A **sleeping commuter** dozes on the live trip and wakes up when the alarm rings, under a sky that follows the time of day
 - A new **app icon**: a crescent moon cradling your stop
 - Soft 3D **illustrations** for first-run screens and setup, drifting gently in their night windows
 - Light and dark themes throughout, matched down to the map
@@ -215,7 +248,7 @@ flowchart LR
 
 - **No account, no sign-up, no analytics, no ads.**
 - Trips, places and settings live in one file on your phone (`nearly.json`) and never leave it.
-- The only network calls are for map tiles, place search and routes, all to open OpenStreetMap services. None of them need a key, and none of them know who you are.
+- The only network calls are for map tiles, place search and routes, all to open OpenStreetMap services, plus a check of this repo's releases on GitHub for updates (you can turn it off). None of them need a key, and none of them know who you are.
 - Your location is used only while a trip is running.
 
 | Permission | Why Nearly asks |
@@ -224,15 +257,18 @@ flowchart LR
 | Notifications | Shows the distance left and rings the alarm |
 | Full-screen alarm | Lights the alarm up over the lock screen |
 | No battery limits (recommended) | Stops Android from pausing Nearly mid-trip |
+| Install unknown apps (only if you update) | Lets Nearly install the update you chose to download |
 
 ---
 
 ## 📥 Install
 
-1. Grab **`Nearly-0.2.0.apk`** from the [latest release](https://github.com/ruchira-edirisinghe/Nearly/releases/latest) on your phone.
+1. Grab **`Nearly-0.3.0.apk`** from the [latest release](https://github.com/ruchira-edirisinghe/Nearly/releases/latest) on your phone.
 2. Open it and allow your browser or file manager to **install unknown apps** when Android asks.
 3. Open Nearly and allow location, notifications and the full-screen alarm. Set battery to **No restrictions**.
 4. In Settings, tap **Test the alarm** with the phone on silent. If it rings, you're ready to sleep.
+
+From 0.3.0 on, Nearly finds and installs new versions itself. If you're on 0.2.0 or older, install 0.3.0 by hand once; it updates in place and keeps your trips.
 
 Needs Android 8.0 (Oreo) or newer. Play Protect may warn that it doesn't know the app, because it's not on the Play Store. Tap **More details → Install anyway**.
 
