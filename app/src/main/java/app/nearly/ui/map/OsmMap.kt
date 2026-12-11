@@ -5,6 +5,8 @@ import android.graphics.Color as AColor
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.os.SystemClock
+import android.view.ViewConfiguration
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -85,6 +87,8 @@ data class MapContent(
     val fit: List<GeoPoint> = emptyList(),
     /** Change this value to make the map fit again. */
     val fitKey: Any? = null,
+    /** Keep all [fit] points in view as they move (live trip): reframes when one nears the edge or they get small. */
+    val follow: Boolean = false,
 )
 
 private class Holder {
@@ -95,6 +99,19 @@ private class Holder {
     var lastFitKey: Any? = Unit
     var lastMoveKey: Long? = null
     var lastDark: Boolean? = null
+    var lastFollowMs = 0L
+    var wasFollowing = false
+    var downX = 0f
+    var downY = 0f
+    var gestureReported = false
+    var onGesture: (() -> Unit)? = null
+    var interactive = true
+}
+
+private fun reportGesture(h: Holder) {
+    if (h.gestureReported) return
+    h.gestureReported = true
+    h.onGesture?.invoke()
 }
 
 /**
@@ -102,6 +119,7 @@ private class Holder {
  *
  * @param move a one-off camera move, e.g. to a search result.
  * @param onCameraMoved called with the new centre after the user pans or zooms.
+ * @param onUserGesture called when the user starts dragging or pinching the map.
  */
 @Composable
 fun OsmMap(
@@ -112,6 +130,7 @@ fun OsmMap(
     initialZoom: Double = 8.0,
     move: CameraMove? = null,
     onCameraMoved: ((GeoPoint) -> Unit)? = null,
+    onUserGesture: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val colors = Nearly.colors
@@ -130,6 +149,21 @@ fun OsmMap(
             controller.setCenter(initialCenter.osm())
             isVerticalMapRepetitionEnabled = false
             setScrollableAreaLimitLatitude(MapView.getTileSystem().maxLatitude, MapView.getTileSystem().minLatitude, 0)
+            val slop = ViewConfiguration.get(context).scaledTouchSlop
+            setOnTouchListener { v, ev ->
+                if (!holder.interactive) return@setOnTouchListener true
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        // Inside a scrolling screen, keep the drag for the map instead of the page.
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                        holder.downX = ev.x; holder.downY = ev.y; holder.gestureReported = false
+                    }
+                    MotionEvent.ACTION_POINTER_DOWN -> reportGesture(holder)
+                    MotionEvent.ACTION_MOVE ->
+                        if (kotlin.math.hypot(ev.x - holder.downX, ev.y - holder.downY) > slop) reportGesture(holder)
+                }
+                false
+            }
         }
     }
 
@@ -170,7 +204,8 @@ fun OsmMap(
                     m.setTileSource(if (dark) Tiles.dark else Tiles.light)
                     holder.lastDark = dark
                 }
-                m.setOnTouchListener(if (interactive) null else { _, _: MotionEvent -> true })
+                holder.interactive = interactive
+                holder.onGesture = onUserGesture
                 render(m, holder, content, colors.primary, colors.coral, dark)
                 if (move != null && move.key != holder.lastMoveKey) {
                     holder.lastMoveKey = move.key
@@ -186,6 +221,11 @@ fun OsmMap(
                     holder.lastFitKey = content.fitKey
                     m.controller.animateTo(content.fit[0].osm(), 15.0, 600L)
                 }
+                if (content.follow && content.fit.size >= 2) {
+                    val force = !holder.wasFollowing
+                    m.post { follow(m, holder, content.fit, force) }
+                }
+                holder.wasFollowing = content.follow
             },
         )
         Text(
@@ -194,6 +234,24 @@ fun OsmMap(
             color = colors.textMuted.copy(alpha = 0.8f),
             modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
         )
+    }
+}
+
+/** Reframe when a followed point nears the edge of the view, or they've become small in it (getting closer). */
+private fun follow(m: MapView, h: Holder, points: List<GeoPoint>, force: Boolean) {
+    if (m.width == 0 || m.height == 0) return
+    val now = SystemClock.uptimeMillis()
+    if (!force && now - h.lastFollowMs < 3_000) return
+    val target = BoundingBox.fromGeoPointsSafe(points.map { it.osm() })
+    val view = m.boundingBox
+    val dLat = view.latitudeSpan * 0.12
+    val dLon = view.longitudeSpan * 0.12
+    val inner = BoundingBox(view.latNorth - dLat, view.lonEast - dLon, view.latSouth + dLat, view.lonWest + dLon)
+    val nearEdge = points.any { !inner.contains(it.osm()) }
+    val tooSmall = target.latitudeSpan < view.latitudeSpan * 0.3 && target.longitudeSpan < view.longitudeSpan * 0.3
+    if (force || nearEdge || tooSmall) {
+        h.lastFollowMs = now
+        m.zoomToBoundingBox(target.increaseByScale(1.4f), true, 80)
     }
 }
 

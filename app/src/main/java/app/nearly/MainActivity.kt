@@ -17,6 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CenterFocusStrong
+import app.nearly.ui.screens.RoundIconButton
 import app.nearly.ui.BottomBar
 import app.nearly.ui.Tab
 import app.nearly.ui.screens.HomeScreen
@@ -87,17 +91,29 @@ class MainActivity : ComponentActivity() {
                             onEnd = { TrackingService.send(this, TrackingService.ACTION_STOP) },
                             mapSlot = {
                                 val dest = trip.plan.destination.point
-                                OsmMap(
-                                    content = MapContent(
-                                        destination = dest,
-                                        radiusMeters = trip.boundaryMeters,
-                                        me = trip.position,
-                                        fit = listOfNotNull(trip.position, dest),
-                                        fitKey = trip.recordId to (trip.position != null),
-                                    ),
-                                    initialCenter = dest,
-                                    initialZoom = 12.0,
-                                )
+                                // Follows you and the stop until you move the map yourself; Recenter turns it back on.
+                                var following by rememberSaveable(trip.recordId) { mutableStateOf(true) }
+                                Box(Modifier.fillMaxSize()) {
+                                    OsmMap(
+                                        content = MapContent(
+                                            destination = dest,
+                                            radiusMeters = trip.boundaryMeters,
+                                            me = trip.position,
+                                            fit = listOfNotNull(trip.position, dest),
+                                            follow = following,
+                                        ),
+                                        modifier = Modifier.fillMaxSize(),
+                                        initialCenter = dest,
+                                        initialZoom = 12.0,
+                                        onUserGesture = { following = false },
+                                    )
+                                    if (!following) {
+                                        RoundIconButton(
+                                            Icons.Rounded.CenterFocusStrong, "Recenter",
+                                            Modifier.align(Alignment.TopEnd).padding(12.dp),
+                                        ) { following = true }
+                                    }
+                                }
                             },
                         )
                     }
