@@ -2,14 +2,18 @@ package app.nearly.ui.map
 
 import android.content.Context
 import android.graphics.Color as AColor
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.SystemClock
 import android.view.ViewConfiguration
 import android.view.MotionEvent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,17 +48,28 @@ import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline as OsmPolyline
 import org.osmdroid.util.GeoPoint as OsmPoint
 
-/** CARTO basemaps over OpenStreetMap data: free, key-less, with light and dark styles that suit the app. */
+/**
+ * OpenStreetMap's own tiles: free, no key, and detailed across Sri Lanka (roads, rail lines, stations).
+ * Night mode recolours the same tiles to navy instead of using a second, keyed provider.
+ */
 object Tiles {
-    private val hosts = arrayOf("a", "b", "c", "d")
-    private fun carto(name: String, style: String) = XYTileSource(
-        name, 1, 20, 512, "@2x.png",
-        hosts.map { "https://$it.basemaps.cartocdn.com/$style/" }.toTypedArray(),
-        "© OpenStreetMap contributors © CARTO",
+    val streets: OnlineTileSourceBase = XYTileSource(
+        "OpenStreetMap", 0, 19, 256, ".png",
+        arrayOf("https://tile.openstreetmap.org/"),
+        "© OpenStreetMap contributors",
     )
 
-    val light: OnlineTileSourceBase = carto("CartoVoyager", "rastertiles/voyager")
-    val dark: OnlineTileSourceBase = carto("CartoDarkMatter", "dark_all")
+    /** Invert, turn the hues back round, then stretch from the app's navy to a soft white. */
+    val night = ColorMatrixColorFilter(
+        ColorMatrix(
+            floatArrayOf(
+                0.4997f, -1.2449f, -0.1254f, 0f, 235f,
+                -0.3709f, -0.3744f, -0.1254f, 0f, 240f,
+                -0.3692f, -1.2393f, 0.7419f, 0f, 255f,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        ),
+    )
 
     private var configured = false
     fun configure(context: Context) {
@@ -146,8 +161,9 @@ fun OsmMap(
         MapView(context).apply {
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            isTilesScaledToDpi = false
-            setTileSource(if (dark) Tiles.dark else Tiles.light)
+            // 256 px tiles: scale them up on dense screens so labels stay readable.
+            isTilesScaledToDpi = true
+            setTileSource(Tiles.streets)
             minZoomLevel = 3.0
             maxZoomLevel = 19.0
             controller.setZoom(initialZoom)
@@ -217,7 +233,8 @@ fun OsmMap(
             factory = { map },
             update = { m ->
                 if (holder.lastDark != dark) {
-                    m.setTileSource(if (dark) Tiles.dark else Tiles.light)
+                    m.overlayManager.tilesOverlay.setColorFilter(if (dark) Tiles.night else null)
+                    m.overlayManager.tilesOverlay.setLoadingBackgroundColor(if (dark) colors.bg.toArgb() else AColor.rgb(242, 239, 233))
                     holder.lastDark = dark
                 }
                 holder.interactive = interactive
@@ -246,10 +263,14 @@ fun OsmMap(
             },
         )
         Text(
-            "© OpenStreetMap © CARTO",
+            "© OpenStreetMap contributors",
             style = MaterialTheme.typography.labelSmall,
-            color = colors.textMuted.copy(alpha = 0.8f),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+            color = colors.textMuted,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(6.dp)
+                .background(colors.bg.copy(alpha = 0.75f), RoundedCornerShape(50))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }
 }
