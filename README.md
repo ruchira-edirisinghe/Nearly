@@ -65,6 +65,9 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
 
 ## 📱 A look inside
 
+<img src="docs/screenshots/opening.jpg" alt="Opening animation: the icon pulses, radius rings ripple out, and the Nearly wordmark writes itself in" width="100%">
+<p align="center"><sub>The opening: the icon pulses, radius rings ripple out, and <b>Nearly</b> writes itself in over the stars.</sub></p>
+
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/10-plan-light.png" width="200"><br><sub><b>Plan</b>, pin your stop on the map</sub></td>
@@ -83,6 +86,12 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
     <td align="center"><img src="docs/screenshots/05-trips-light.png" width="200"><br><sub><b>Trips</b>, every ride with "Go again"</sub></td>
     <td align="center"><img src="docs/screenshots/07-settings-light.png" width="200"><br><sub><b>Settings</b>, defaults, alarm and theme</sub></td>
     <td align="center"><img src="docs/screenshots/08-permissions-light.png" width="200"><br><sub><b>Setup</b>, so the alarm really rings</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/11-home-empty-dark.png" width="200"><br><sub><b>First run</b>, illustrated empty states</sub></td>
+    <td align="center"><img src="docs/screenshots/12-trips-empty-light.png" width="200"><br><sub><b>Trips</b> before your first ride</sub></td>
+    <td align="center"><img src="docs/screenshots/13-stats-empty-dark.png" width="200"><br><sub><b>Stats</b> waiting to wake up</sub></td>
+    <td align="center"><img src="docs/screenshots/05-trips-dark.png" width="200"><br><sub><b>Trips</b> at night</sub></td>
   </tr>
 </table>
 
@@ -154,6 +163,23 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
 - Wake by distance or by time, set per trip
 
 </td></tr>
+<tr><td valign="top">
+
+### 🎬 Feels alive
+- An **opening animation** that picks up straight from the splash screen
+- The planner and live trip **rise like sheets**, and tabs slide the way you move
+- **Springy** taps on cards, chips and buttons
+- The live ring **breathes**, distances **roll like an odometer**, and the alarm **ripples**
+- The map pin **lifts while you drag** and **drops with a bounce**
+
+</td><td valign="top">
+
+### 🎨 Night-time art
+- A new **app icon**: a crescent moon cradling your stop
+- Soft 3D **illustrations** for first-run screens and setup, drifting gently in their night windows
+- Light and dark themes throughout, matched down to the map
+
+</td></tr>
 </table>
 
 ---
@@ -203,7 +229,7 @@ flowchart LR
 
 ## 📥 Install
 
-1. Grab **`Nearly-0.1.0.apk`** from the [latest release](https://github.com/ruchira-edirisinghe/Nearly/releases/latest) on your phone.
+1. Grab **`Nearly-0.2.0.apk`** from the [latest release](https://github.com/ruchira-edirisinghe/Nearly/releases/latest) on your phone.
 2. Open it and allow your browser or file manager to **install unknown apps** when Android asks.
 3. Open Nearly and allow location, notifications and the full-screen alarm. Set battery to **No restrictions**.
 4. In Settings, tap **Test the alarm** with the phone on silent. If it rings, you're ready to sleep.
@@ -252,6 +278,7 @@ keyPassword=...
 | Maps | osmdroid with OpenStreetMap tiles, a night colour filter, and OpenRailwayMap for trains |
 | Search | Photon (komoot), geocoding from OpenStreetMap data |
 | Routes | OSRM on the FOSSGIS servers (car, bike, foot) |
+| Motion | Compose animation with shared motion tokens, `core-splashscreen` |
 | Widget | Jetpack Glance, plus a Quick Settings tile |
 | Storage | One JSON file with kotlinx.serialization |
 | Tests | JUnit for the engine, Robolectric for screen renders |
