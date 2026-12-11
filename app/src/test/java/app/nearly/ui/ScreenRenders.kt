@@ -230,5 +230,8 @@ class ScreenRenders {
         Shell(Tab.HOME) { HomeScreen(null, favorites, history, pad, {}, {}, {}, clockAlarms = clocks) }
     }
 
+    @Config(qualifiers = "w393dp-h2400dp-xxhdpi")
+    @Test fun about() = render("24-about", false) { app.nearly.ui.screens.AboutScreen(onBack = {}) }
+
     @Test fun statsEmpty() = render("13-stats-empty", true) { Shell(Tab.STATS) { StatsScreen(emptyList(), pad) } }
 }
