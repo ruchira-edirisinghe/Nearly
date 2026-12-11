@@ -70,6 +70,7 @@ import app.nearly.ui.screens.PlanScreen
 import app.nearly.ui.theme.NearlyTheme
 import app.nearly.ui.screens.UpdateSheet
 import app.nearly.ui.screens.AlarmsScreen
+import app.nearly.ui.screens.AboutScreen
 import app.nearly.update.UpdateState
 import app.nearly.update.Updater
 import java.util.UUID
@@ -102,6 +103,7 @@ class MainActivity : ComponentActivity() {
                 var liveOpen by rememberSaveable { mutableStateOf(true) }
                 var permsOpen by rememberSaveable { mutableStateOf(false) }
                 var alarmsOpen by rememberSaveable { mutableStateOf(false) }
+                var aboutOpen by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(openAlarms) { if (openAlarms) { alarmsOpen = true; openAlarms = false } }
                 val trip = live
 
@@ -116,6 +118,7 @@ class MainActivity : ComponentActivity() {
 
                 val screen = when {
                     !data.settings.onboardingDone || permsOpen -> Screen.SETUP
+                    aboutOpen -> Screen.ABOUT
                     alarmsOpen -> Screen.ALARMS
                     trip != null && liveOpen -> Screen.LIVE
                     planOpen -> Screen.PLAN
@@ -174,6 +177,10 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
+                    Screen.ABOUT -> {
+                        BackHandler { aboutOpen = false }
+                        AboutScreen(onBack = { aboutOpen = false })
+                    }
                     Screen.ALARMS -> {
                         BackHandler { alarmsOpen = false }
                         AlarmsScreen(
@@ -230,6 +237,7 @@ class MainActivity : ComponentActivity() {
                                 data.settings, pad,
                                 onChange = { f -> store.updateSettings(f) },
                                 onOpenPermissions = { permsOpen = true },
+                                onOpenAbout = { aboutOpen = true },
                             )
                         }
                         }
@@ -325,7 +333,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { SETUP, TABS, PLAN, LIVE, ALARMS }
+private enum class Screen { SETUP, TABS, PLAN, LIVE, ALARMS, ABOUT }
 
 /**
  * Planner and live trip rise up over the tabs like sheets and sink back down when closed.
@@ -334,7 +342,7 @@ private enum class Screen { SETUP, TABS, PLAN, LIVE, ALARMS }
 private fun screenTransition(from: Screen, to: Screen): ContentTransform {
     val rise = tween<IntOffset>(Motion.LONG, easing = Motion.Arrive)
     val sink = tween<IntOffset>(Motion.MEDIUM, easing = Motion.Leave)
-    val sheets = setOf(Screen.PLAN, Screen.LIVE, Screen.ALARMS)
+    val sheets = setOf(Screen.PLAN, Screen.LIVE, Screen.ALARMS, Screen.ABOUT)
     return when {
         to in sheets && from == Screen.TABS ->
             (slideInVertically(rise) { it / 5 } + fadeIn(tween(Motion.MEDIUM)))

@@ -58,6 +58,8 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.runtime.collectAsState
 import app.nearly.update.Updater
 import app.nearly.BuildConfig
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
 import app.nearly.NearlyApp
 import app.nearly.data.Backup
 import app.nearly.data.RestoreSummary
@@ -83,6 +85,7 @@ fun SettingsScreen(
     contentPadding: PaddingValues,
     onChange: ((Settings) -> Settings) -> Unit,
     onOpenPermissions: () -> Unit,
+    onOpenAbout: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -238,15 +241,17 @@ fun SettingsScreen(
 
         NearlyCard(Modifier.reveal(5).fillMaxWidth()) {
             Text("About", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Nearly ${BuildConfig.VERSION_NAME}\n" +
-                    "Maps © OpenStreetMap contributors, railways © OpenRailwayMap. Search by Photon (komoot), routes by OSRM on FOSSGIS servers. " +
-                    "Font: Plus Jakarta Sans (SIL Open Font License).\n" +
-                    "Your trips stay on this phone.",
-                style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted,
-            )
+            LinkRow(Icons.Rounded.Info, Nearly.colors.primary, "About Nearly", "Version ${BuildConfig.VERSION_NAME}, licence and credits", onOpenAbout)
+            LinkRow(Icons.Rounded.Language, Nearly.colors.violet, "Made by ${AboutInfo.AUTHOR}", "Visit my portfolio") {
+                openUrl(context, AboutInfo.PORTFOLIO)
+            }
         }
+        Text(
+            AboutInfo.copyright(),
+            style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
         Spacer(Modifier.height(8.dp))
     }
 }
