@@ -1,5 +1,8 @@
 package app.nearly.ui.screens
 
+import app.nearly.ui.components.MoonScene
+import app.nearly.ui.components.NightBrush
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Brush
 import app.nearly.ui.motion.RollingText
@@ -52,8 +55,6 @@ import androidx.compose.ui.unit.dp
 import app.nearly.engine.Fmt
 import app.nearly.tracking.LiveTrip
 import app.nearly.ui.components.InfoTile
-import app.nearly.ui.components.MoonScene
-import app.nearly.ui.components.NightBrush
 import app.nearly.ui.components.PrimaryButton
 import app.nearly.ui.components.ProgressRing
 import app.nearly.ui.components.SectionTitle
@@ -69,14 +70,15 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
     var confirmEnd by remember { mutableStateOf(false) }
     val timeFmt = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
 
+    Box(Modifier.fillMaxSize().background(Nearly.colors.bg)) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Nearly.colors.bg)
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            // Room for the action bar pinned at the bottom.
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Hero: night sky card with the big distance, like the kit's bedtime screen.
@@ -164,16 +166,18 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
                 "GPS", Modifier.weight(1f),
             )
         }
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.reveal(6), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PrimaryButton("Share ETA", onClick = { shareEta(context, trip) }, icon = Icons.Rounded.Share, modifier = Modifier.weight(1f))
-            PrimaryButton("End trip", onClick = { confirmEnd = true }, icon = Icons.Rounded.Stop, color = Nearly.colors.coral, modifier = Modifier.weight(1f))
-        }
         Text(
             "You can lock your phone. Keep it charged above 15% for longer trips.",
             style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
+    }
+
+    TripActionBar(
+        onShare = { shareEta(context, trip) },
+        onEnd = { confirmEnd = true },
+        modifier = Modifier.align(Alignment.BottomCenter),
+    )
     }
 
     if (confirmEnd) {
@@ -185,5 +189,35 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
             dismissButton = { TextButton(onClick = { confirmEnd = false }) { Text("Keep going") } },
             containerColor = Nearly.colors.surface,
         )
+    }
+}
+
+/**
+ * Share ETA and End trip, always within thumb's reach: a floating bar pinned to the bottom like
+ * the tab bar, with the page fading out underneath it. Slides up into place when the trip opens.
+ */
+@Composable
+private fun TripActionBar(onShare: () -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Nearly.colors
+    Box(
+        modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, c.bg.copy(alpha = 0.92f), c.bg), startY = 0f, endY = 80f))
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 10.dp)
+            .reveal(2, rise = 60),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .shadow(18.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black.copy(alpha = 0.2f))
+                .clip(RoundedCornerShape(24.dp))
+                .background(c.surface)
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PrimaryButton("Share ETA", onClick = onShare, icon = Icons.Rounded.Share, modifier = Modifier.weight(1f))
+            PrimaryButton("End trip", onClick = onEnd, icon = Icons.Rounded.Stop, color = c.coral, modifier = Modifier.weight(1f))
+        }
     }
 }
