@@ -1,5 +1,16 @@
 package app.nearly.alarm
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.graphicsLayer
+import app.nearly.ui.motion.RollingText
+import app.nearly.ui.motion.bouncyClick
+import app.nearly.ui.motion.rememberBreath
 import android.app.KeyguardManager
 import android.os.Bundle
 import android.view.WindowManager
@@ -114,9 +125,18 @@ internal fun AlarmScreen(trip: LiveTrip, snoozeMeters: Int, onSnooze: () -> Unit
                 modifier = Modifier.padding(horizontal = 28.dp),
             )
             Spacer(Modifier.height(6.dp))
-            Text(Fmt.distance(s.distanceM), style = MaterialTheme.typography.displayLarge, color = Color.White)
+            val breath = rememberBreath(periodMs = 1400)
+            RollingText(
+                Fmt.distance(s.distanceM),
+                style = MaterialTheme.typography.displayLarge, color = Color.White,
+                modifier = Modifier.graphicsLayer { scaleX = 1f + 0.04f * breath; scaleY = 1f + 0.04f * breath },
+            )
 
-            MoonScene(Modifier.fillMaxWidth().weight(1f))
+            // Rings ripple out from the moon like the alarm's sound waves.
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                AlarmRipples(Modifier.fillMaxSize())
+                MoonScene(Modifier.fillMaxSize())
+            }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Arriving in", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f))
@@ -135,9 +155,9 @@ internal fun AlarmScreen(trip: LiveTrip, snoozeMeters: Int, onSnooze: () -> Unit
                 Spacer(Modifier.height(14.dp))
                 Row(
                     Modifier
+                        .bouncyClick(onClick = onSnooze)
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color.White.copy(alpha = 0.10f))
-                        .clickable(onClick = onSnooze)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
@@ -151,6 +171,24 @@ internal fun AlarmScreen(trip: LiveTrip, snoozeMeters: Int, onSnooze: () -> Unit
             Box(Modifier.fillMaxWidth()) {
                 SwipeUpToConfirm("Swipe up, I'm awake", onConfirm = onAwake)
             }
+        }
+    }
+}
+
+/** Three rings that keep growing out from the centre and fading, staggered like sound waves. */
+@Composable
+private fun AlarmRipples(modifier: Modifier = Modifier) {
+    val t = rememberInfiniteTransition(label = "ripples")
+    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "phase")
+    Canvas(modifier) {
+        val maxR = size.minDimension * 0.62f
+        repeat(3) { i ->
+            val p = (phase + i / 3f) % 1f
+            drawCircle(
+                color = Color(0xFFFF5268).copy(alpha = (1f - p) * 0.45f),
+                radius = maxR * (0.25f + 0.75f * p),
+                style = Stroke(width = (2.5f + 3f * (1f - p)) * density),
+            )
         }
     }
 }
