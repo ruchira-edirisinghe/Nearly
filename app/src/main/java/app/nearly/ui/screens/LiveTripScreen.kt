@@ -1,7 +1,8 @@
 package app.nearly.ui.screens
 
-import app.nearly.ui.components.MoonScene
-import app.nearly.ui.components.NightBrush
+import app.nearly.ui.components.SleepingCommuter
+import app.nearly.ui.components.rememberSkyBrush
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Brush
@@ -87,7 +88,7 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
                 .reveal(0)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(32.dp))
-                .background(NightBrush)
+                .background(rememberSkyBrush())
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -120,7 +121,14 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
                     Modifier.size(230.dp),
                     track = Color.White.copy(alpha = 0.10f),
                 ) {
-                    MoonScene(Modifier.fillMaxSize().padding(18.dp))
+                    SleepingCommuter(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(18.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .padding(top = 14.dp),
+                    )
                 }
             }
             Spacer(Modifier.height(14.dp))

@@ -1,5 +1,9 @@
 package app.nearly.alarm
 
+import app.nearly.ui.components.WakingCommuter
+import app.nearly.ui.components.rememberSkyBrush
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -55,7 +59,6 @@ import app.nearly.engine.Fmt
 import app.nearly.tracking.ActiveTrip
 import app.nearly.tracking.LiveTrip
 import app.nearly.tracking.TrackingService
-import app.nearly.ui.components.MoonScene
 import app.nearly.ui.components.NightBackground
 import app.nearly.ui.components.SwipeUpToConfirm
 import app.nearly.ui.theme.NearlyTheme
@@ -100,7 +103,7 @@ class AlarmActivity : ComponentActivity() {
 @Composable
 internal fun AlarmScreen(trip: LiveTrip, snoozeMeters: Int, onSnooze: () -> Unit, onAwake: () -> Unit) {
     val s = trip.snapshot
-    NightBackground {
+    NightBackground(brush = rememberSkyBrush()) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.statusBarsPadding().height(28.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -135,7 +138,7 @@ internal fun AlarmScreen(trip: LiveTrip, snoozeMeters: Int, onSnooze: () -> Unit
             // Rings ripple out from the moon like the alarm's sound waves.
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 AlarmRipples(Modifier.fillMaxSize())
-                MoonScene(Modifier.fillMaxSize())
+                WakingCommuter(Modifier.fillMaxHeight(0.92f).aspectRatio(1f))
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

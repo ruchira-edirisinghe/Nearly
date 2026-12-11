@@ -46,9 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -63,7 +61,6 @@ import app.nearly.ui.motion.bouncyClick
 import app.nearly.ui.theme.Nearly
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import kotlin.random.Random
 
 /** Rounded card, the basic building block of every screen. */
 @Composable
@@ -150,68 +147,6 @@ fun ProgressRing(
         }
         content()
     }
-}
-
-/**
- * Night sky with a crescent moon, drifting clouds and twinkling stars, drawn in code so it scales
- * and themes cleanly. Used on the live trip and alarm screens.
- */
-@Composable
-fun MoonScene(modifier: Modifier = Modifier, glow: Color = Color(0xFF3E6BFF)) {
-    val t = rememberInfiniteTransition(label = "sky")
-    val twinkle by t.animateFloat(0.35f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "twinkle")
-    val drift by t.animateFloat(-1f, 1f, infiniteRepeatable(tween(9000), RepeatMode.Reverse), label = "drift")
-    val stars = remember {
-        val r = Random(7)
-        List(26) { Triple(r.nextFloat(), r.nextFloat() * 0.75f, 0.6f + r.nextFloat() * 1.6f) }
-    }
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        stars.forEachIndexed { i, (x, y, rad) ->
-            val a = if (i % 3 == 0) twinkle else 0.55f
-            drawCircle(Color.White.copy(alpha = a), rad.dp.toPx(), Offset(x * w, y * h))
-        }
-        sparkle(Offset(w * 0.22f, h * 0.30f), 7.dp.toPx(), twinkle)
-        sparkle(Offset(w * 0.80f, h * 0.18f), 6.dp.toPx(), 1.3f - twinkle)
-        sparkle(Offset(w * 0.74f, h * 0.70f), 5.dp.toPx(), twinkle)
-
-        val c = Offset(w * 0.5f, h * 0.5f)
-        val r = minOf(w, h) * 0.26f
-        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.35f), Color.Transparent), c, r * 2.2f), r * 2.2f, c)
-        // Crescent: a full moon with a sky-coloured disc bitten out of it.
-        val moon = Path().apply {
-            addOval(androidx.compose.ui.geometry.Rect(c - Offset(r, r), Size(r * 2, r * 2)))
-        }
-        val bite = Path().apply {
-            val bc = c + Offset(r * 0.45f, -r * 0.30f)
-            addOval(androidx.compose.ui.geometry.Rect(bc - Offset(r * 0.88f, r * 0.88f), Size(r * 1.76f, r * 1.76f)))
-        }
-        val crescent = Path().apply { op(moon, bite, androidx.compose.ui.graphics.PathOperation.Difference) }
-        drawPath(crescent, Brush.linearGradient(listOf(Color.White, Color(0xFFD9E2FF)), c - Offset(r, r), c + Offset(r, r)))
-
-        cloud(Offset(w * 0.30f + drift * 8.dp.toPx(), h * 0.60f), r * 0.55f, Color(0xFF5B6A96))
-        cloud(Offset(w * 0.68f - drift * 6.dp.toPx(), h * 0.40f), r * 0.42f, Color(0xFF4A5884))
-    }
-}
-
-private fun DrawScope.sparkle(center: Offset, size: Float, alpha: Float) {
-    val a = alpha.coerceIn(0f, 1f)
-    val s = size
-    drawLine(Color.White.copy(alpha = a), center - Offset(s, 0f), center + Offset(s, 0f), 1.5f.dp.toPx(), StrokeCap.Round)
-    drawLine(Color.White.copy(alpha = a), center - Offset(0f, s), center + Offset(0f, s), 1.5f.dp.toPx(), StrokeCap.Round)
-}
-
-private fun DrawScope.cloud(base: Offset, r: Float, color: Color) {
-    drawCircle(color, r * 0.62f, base + Offset(-r * 0.6f, 0f))
-    drawCircle(color, r * 0.85f, base + Offset(0f, -r * 0.25f))
-    drawCircle(color, r * 0.58f, base + Offset(r * 0.7f, r * 0.05f))
-    drawRoundRect(
-        color,
-        topLeft = base + Offset(-r * 1.2f, 0f),
-        size = Size(r * 2.5f, r * 0.62f),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r * 0.31f),
-    )
 }
 
 /**
@@ -328,6 +263,6 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 val NightBrush = Brush.verticalGradient(listOf(Color(0xFF0B1020), Color(0xFF1A2347), Color(0xFF2B3A6B)))
 
 @Composable
-fun NightBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    BoxWithConstraints(modifier.fillMaxSize().background(NightBrush)) { content() }
+fun NightBackground(modifier: Modifier = Modifier, brush: Brush = NightBrush, content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize().background(brush)) { content() }
 }

@@ -1,5 +1,6 @@
 package app.nearly.ui.screens
 
+import app.nearly.ui.components.SleepingCommuter
 import app.nearly.ui.components.Art
 import app.nearly.ui.components.EmptyState
 import app.nearly.ui.motion.RollingText
@@ -51,7 +52,6 @@ import app.nearly.engine.Geo
 import app.nearly.engine.StatsCalc
 import app.nearly.tracking.LiveTrip
 import app.nearly.ui.components.IconTile
-import app.nearly.ui.components.MoonScene
 import app.nearly.ui.components.NearlyCard
 import app.nearly.ui.components.SectionTitle
 import app.nearly.ui.theme.Nearly
@@ -175,7 +175,7 @@ private fun HeroCard(live: LiveTrip?, onPlan: () -> Unit, onOpenTrip: () -> Unit
             }
         }
         Box(Modifier.size(120.dp).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.10f))) {
-            MoonScene(Modifier.fillMaxSize(), glow = Color.White)
+            SleepingCommuter(Modifier.fillMaxSize().padding(top = 8.dp))
         }
     }
 }
