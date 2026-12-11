@@ -1,5 +1,13 @@
 package app.nearly.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import app.nearly.ui.motion.reveal
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -107,18 +115,21 @@ fun PermissionsScreen(onDone: () -> Unit) {
         Spacer(Modifier.height(4.dp))
 
         PermRow(
+            Modifier.reveal(1),
             Icons.Rounded.MyLocation, Nearly.colors.primary, "Location", "Follows you to your stop. Only during a trip.",
             done = loc, required = true,
         ) {
             locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
         PermRow(
+            Modifier.reveal(2),
             Icons.Rounded.NotificationsActive, Nearly.colors.violet, "Notifications", "Shows distance left and rings the alarm.",
             done = notif, required = true,
         ) {
             if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         PermRow(
+            Modifier.reveal(3),
             Icons.Rounded.AlarmOn, Nearly.colors.coral, "Full-screen alarm", "Lets the alarm light up the lock screen.",
             done = fsi, required = true,
         ) {
@@ -129,6 +140,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
             }
         }
         PermRow(
+            Modifier.reveal(4),
             Icons.Rounded.BatteryChargingFull, Nearly.colors.green, "No battery limits", "Stops Android pausing Nearly mid-trip.",
             done = bat, required = false,
         ) {
@@ -180,8 +192,8 @@ fun PermissionsScreen(onDone: () -> Unit) {
 }
 
 @Composable
-private fun PermRow(icon: ImageVector, tint: Color, title: String, body: String, done: Boolean, required: Boolean, onClick: () -> Unit) {
-    NearlyCard(onClick = if (done) null else onClick) {
+private fun PermRow(modifier: Modifier, icon: ImageVector, tint: Color, title: String, body: String, done: Boolean, required: Boolean, onClick: () -> Unit) {
+    NearlyCard(modifier, onClick = if (done) null else onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(icon, tint)
             Spacer(Modifier.width(14.dp))
@@ -190,13 +202,23 @@ private fun PermRow(icon: ImageVector, tint: Color, title: String, body: String,
                 Text(body, style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted)
             }
             Spacer(Modifier.width(8.dp))
-            if (done) {
-                Icon(
-                    Icons.Rounded.Check, "Done", tint = Color.White,
-                    modifier = Modifier.size(28.dp).clip(CircleShape).background(Nearly.colors.green).padding(5.dp),
-                )
-            } else {
-                Text("Allow", style = MaterialTheme.typography.labelLarge, color = Nearly.colors.primary)
+            // "Allow" pops into a green tick once the permission is granted.
+            AnimatedContent(
+                targetState = done,
+                transitionSpec = {
+                    (scaleIn(spring(dampingRatio = 0.45f), initialScale = 0.4f) + fadeIn())
+                        .togetherWith(scaleOut(targetScale = 0.6f) + fadeOut())
+                },
+                label = "granted",
+            ) { granted ->
+                if (granted) {
+                    Icon(
+                        Icons.Rounded.Check, "Done", tint = Color.White,
+                        modifier = Modifier.size(28.dp).clip(CircleShape).background(Nearly.colors.green).padding(5.dp),
+                    )
+                } else {
+                    Text("Allow", style = MaterialTheme.typography.labelLarge, color = Nearly.colors.primary)
+                }
             }
         }
     }
