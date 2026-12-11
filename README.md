@@ -99,6 +99,12 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
     <td align="center"><img src="docs/screenshots/19-update-light.png" width="200"><br><sub><b>Updates</b> found and installed from the app</sub></td>
     <td align="center"><img src="docs/screenshots/03-live-trip-light.png" width="200"><br><sub><b>Share ETA</b> and <b>End trip</b> always in reach</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/20-alarms-light.png" width="200"><br><sub><b>Alarm clock</b> for set times, once or on chosen days</sub></td>
+    <td align="center"><img src="docs/screenshots/21-alarm-editor-dark.png" width="200"><br><sub><b>New alarm</b>: time dial, repeat days, label</sub></td>
+    <td align="center"><img src="docs/screenshots/22-clock-alarm-dark.png" width="200"><br><sub><b>Ringing</b>, with snooze and swipe to stop</sub></td>
+    <td align="center"><img src="docs/screenshots/24-about-light.png" width="200"><br><sub><b>About</b>, credits and licence</sub></td>
+  </tr>
 </table>
 
 <table>
@@ -199,18 +205,32 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
 </td></tr>
 <tr><td valign="top">
 
+### ⏰ A plain alarm clock too
+- Set alarms for a **time of day**, once or on the days you choose, with a label
+- Rings on time even in deep sleep, over the lock screen, and survives a restart
+- Same sound, voice, torch and **swipe to stop** as the trip alarm, with a 10-minute snooze
+- The next alarm shows on Home
+
+</td><td valign="top">
+
 ### 🔄 Keeps itself up to date
 - Checks GitHub for a new version **whenever you open the app**
 - Shows what's new, **downloads inside the app** and hands it to Android's installer
 - Never installs during a trip, and you can skip a version or turn checks off
 
-</td><td valign="top">
+</td></tr>
+<tr><td valign="top">
 
 ### 🎨 Day and night art
 - A **sleeping commuter** dozes on the live trip and wakes up when the alarm rings, under a sky that follows the time of day
 - A new **app icon**: a crescent moon cradling your stop
 - Soft 3D **illustrations** for first-run screens and setup, drifting gently in their night windows
 - Light and dark themes throughout, matched down to the map
+
+</td><td valign="top">
+
+### 👋 About
+- Made by **[Ruchira Edirisinghe](https://ruchiraedirisinghe.vercel.app)**; tap **Settings → About Nearly** for the portfolio link, source, licence and every credit
 
 </td></tr>
 </table>
@@ -257,13 +277,14 @@ flowchart LR
 | Notifications | Shows the distance left and rings the alarm |
 | Full-screen alarm | Lights the alarm up over the lock screen |
 | No battery limits (recommended) | Stops Android from pausing Nearly mid-trip |
+| Alarms & reminders | Rings alarm clocks exactly on time |
 | Install unknown apps (only if you update) | Lets Nearly install the update you chose to download |
 
 ---
 
 ## 📥 Install
 
-1. Grab **`Nearly-0.3.0.apk`** from the [latest release](https://github.com/ruchira-edirisinghe/Nearly/releases/latest) on your phone.
+1. Grab **`Nearly-0.3.1.apk`** from the [latest release](https://github.com/ruchira-edirisinghe/Nearly/releases/latest) on your phone.
 2. Open it and allow your browser or file manager to **install unknown apps** when Android asks.
 3. Open Nearly and allow location, notifications and the full-screen alarm. Set battery to **No restrictions**.
 4. In Settings, tap **Test the alarm** with the phone on silent. If it rings, you're ready to sleep.
@@ -355,10 +376,12 @@ Found something odd? [Open an issue](https://github.com/ruchira-edirisinghe/Near
 - Routes by [OSRM](https://project-osrm.org) on [FOSSGIS](https://routing.openstreetmap.de) servers
 - Map view by [osmdroid](https://github.com/osmdroid/osmdroid)
 - Font: [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), SIL Open Font License (see [`third_party/`](third_party/))
+- Built with [Jetpack Compose](https://developer.android.com/jetpack), Glance, AndroidX and [Kotlin](https://kotlinlang.org/); location from Google Play services; icons from [Material Symbols](https://fonts.google.com/icons)
+- App icon, illustrations and the commuter were made for Nearly
 
 ## 📄 License
 
-[MIT](LICENSE) © 2026 Ruchira Edirisinghe
+[MIT](LICENSE) © 2026 [Ruchira Edirisinghe](https://ruchiraedirisinghe.vercel.app) · [Portfolio](https://ruchiraedirisinghe.vercel.app)
 
 <div align="center">
 <br>
