@@ -27,6 +27,7 @@ import app.nearly.engine.AlarmReason
 import app.nearly.engine.TripSnapshot
 import app.nearly.tracking.LiveTrip
 import app.nearly.ui.screens.HomeScreen
+import app.nearly.ui.screens.PlaceEditor
 import app.nearly.ui.screens.LiveTripScreen
 import app.nearly.ui.screens.PermissionsScreen
 import app.nearly.ui.screens.Preloader
@@ -169,5 +170,31 @@ class ScreenRenders {
     // First run: no trips or places yet, so the illustrated empty states show.
     @Test fun homeEmpty() = render("11-home-empty", true) { Shell(Tab.HOME) { HomeScreen(null, emptyList(), emptyList(), pad, {}, {}, {}) } }
     @Test fun tripsEmpty() = render("12-trips-empty", false) { Shell(Tab.TRIPS) { TripsScreen(emptyList(), pad, {}, {}) } }
+    // Trips started at about this time of day on earlier days, so Home suggests the usual one.
+    private val routine = listOf(1, 2, 3, 4, 7, 8).map { d ->
+        val start = now - d * day - 15 * 60_000
+        TripRecord(
+            id = "u$d", destinationName = fort.name, destination = fort.point, mode = TravelMode.TRAIN,
+            startedAt = start, endedAt = start + 79 * 60_000, startDistanceMeters = 46_000.0,
+            travelledMeters = 51_000.0, outcome = TripOutcome.ARRIVED, radiusMeters = 2000,
+        )
+    }
+    private val emojiFavorites = listOf(
+        Favorite("f1", mirigama.copy(name = "Home"), emoji = "🏠", defaultMode = TravelMode.TRAIN),
+        Favorite("f2", fort.copy(name = "Office"), emoji = "🏢", defaultMode = TravelMode.TRAIN),
+        Favorite("f3", kandy, defaultMode = TravelMode.BUS, radiusMeters = 3000),
+    )
+
+    @Test fun homeUsual() = render("14-home-usual", false) {
+        Shell(Tab.HOME) { HomeScreen(null, emojiFavorites, routine + history, pad, {}, {}, {}) }
+    }
+
+    @Test fun placeEditor() = render("15-place-editor", true) {
+        PlaceEditor(emojiFavorites[0], {}, {})
+    }
+
+    @Config(qualifiers = "w393dp-h2600dp-xxhdpi")
+    @Test fun settingsTall() = render("16-settings-full", false) { Shell(Tab.SETTINGS) { SettingsScreen(Settings(), pad, {}, {}) } }
+
     @Test fun statsEmpty() = render("13-stats-empty", true) { Shell(Tab.STATS) { StatsScreen(emptyList(), pad) } }
 }
