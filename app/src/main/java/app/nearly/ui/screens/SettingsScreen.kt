@@ -130,7 +130,7 @@ fun SettingsScreen(
             } else {
                 var summary: RestoreSummary? = null
                 NearlyApp.store.update { current -> Backup.merge(current, file).also { summary = it.second }.first }
-                summary!!.let { "Restored ${it.newTrips} trips and ${it.newPlaces} places" }
+                summary!!.let { "Restored ${it.newTrips} trips, ${it.newPlaces} places and ${it.newAlarms} alarms" }
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
@@ -217,7 +217,7 @@ fun SettingsScreen(
 
         NearlyCard(Modifier.reveal(5).fillMaxWidth()) {
             Text("Your data", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
-            LinkRow(Icons.Rounded.Upload, Nearly.colors.green, "Back up", "Save places, trips and settings to a file") {
+            LinkRow(Icons.Rounded.Upload, Nearly.colors.green, "Back up", "Save places, trips, alarms and settings to a file") {
                 exporter.launch("nearly-backup-${LocalDate.now()}.json")
             }
             LinkRow(Icons.Rounded.Download, Nearly.colors.amber, "Restore", "Add places and trips from a backup file") {
