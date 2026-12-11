@@ -1,5 +1,6 @@
 package app.nearly.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -57,6 +58,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.nearly.ui.motion.Motion
+import app.nearly.ui.motion.bouncyClick
 import app.nearly.ui.theme.Nearly
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -73,9 +76,9 @@ fun NearlyCard(
 ) {
     Column(
         modifier
+            .then(if (onClick != null) Modifier.bouncyClick(pressed = 0.97f, onClick = onClick) else Modifier)
             .clip(RoundedCornerShape(24.dp))
             .background(color)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
     )
@@ -278,19 +281,22 @@ fun <T> ChipRow(
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEach { item ->
             val on = item == selected
+            val bg by animateColorAsState(if (on) Nearly.colors.primary else Nearly.colors.surfaceHigh, tween(Motion.MEDIUM), label = "chipBg")
+            val fg by animateColorAsState(if (on) Color.White else Nearly.colors.text, tween(Motion.MEDIUM), label = "chipFg")
+            val iconTint by animateColorAsState(if (on) Color.White else Nearly.colors.textMuted, tween(Motion.MEDIUM), label = "chipIcon")
             Column(
                 Modifier
+                    .bouncyClick(pressed = 0.92f) { onSelect(item) }
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (on) Nearly.colors.primary else Nearly.colors.surfaceHigh)
-                    .clickable { onSelect(item) }
+                    .background(bg)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (icon != null) {
-                    Icon(icon(item), null, tint = if (on) Color.White else Nearly.colors.textMuted, modifier = Modifier.size(20.dp))
+                    Icon(icon(item), null, tint = iconTint, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.height(4.dp))
                 }
-                Text(label(item), style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Nearly.colors.text)
+                Text(label(item), style = MaterialTheme.typography.labelMedium, color = fg)
             }
         }
     }
@@ -299,12 +305,13 @@ fun <T> ChipRow(
 /** Big primary button with the kit's rounded-rect shape. */
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = Nearly.colors.primary, enabled: Boolean = true) {
+    val bg by animateColorAsState(if (enabled) color else color.copy(alpha = 0.35f), tween(Motion.MEDIUM), label = "buttonBg")
     Row(
         modifier
             .height(56.dp)
+            .bouncyClick(enabled = enabled, onClick = onClick)
             .clip(RoundedCornerShape(18.dp))
-            .background(if (enabled) color else color.copy(alpha = 0.35f))
-            .clickable(enabled = enabled, onClick = onClick)
+            .background(bg)
             .padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
