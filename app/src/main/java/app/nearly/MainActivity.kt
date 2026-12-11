@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import app.nearly.ui.screens.Preloader
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
@@ -71,13 +73,18 @@ class MainActivity : ComponentActivity() {
     private var incoming by mutableStateOf<Place?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The system splash shows the icon on the night sky; the Compose preloader takes it from there.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
+        val coldStart = savedInstanceState == null
         enableEdgeToEdge()
         if (savedInstanceState == null) handle(intent)
         val store = NearlyApp.store
         setContent {
             val data by store.data.collectAsStateWithLifecycle()
             val live by ActiveTrip.state.collectAsStateWithLifecycle()
+            var preloading by rememberSaveable { mutableStateOf(coldStart) }
+            Box(Modifier.fillMaxSize()) {
             NearlyTheme(data.settings.theme) {
                 var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
                 var planOpen by rememberSaveable { mutableStateOf(false) }
@@ -207,6 +214,9 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 }
+            }
+            // Plays once per launch on top of the app, which is already loading underneath.
+            if (preloading) NearlyTheme(data.settings.theme) { Preloader(onFinished = { preloading = false }) }
             }
         }
     }
