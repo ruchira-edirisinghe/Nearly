@@ -12,10 +12,11 @@ data class BackupFile(
     val settings: Settings,
     val favorites: List<Favorite>,
     val history: List<TripRecord>,
+    val clockAlarms: List<ClockAlarm> = emptyList(),
 )
 
 /** Result of restoring a backup, for the message shown afterwards. */
-data class RestoreSummary(val newTrips: Int, val newPlaces: Int)
+data class RestoreSummary(val newTrips: Int, val newPlaces: Int, val newAlarms: Int = 0)
 
 /** Saves and restores saved places, trip history and settings as a JSON file. Pure, so it's unit-tested. */
 object Backup {
@@ -28,6 +29,7 @@ object Backup {
             settings = data.settings,
             favorites = data.favorites,
             history = data.history.filter { it.outcome != TripOutcome.IN_PROGRESS },
+            clockAlarms = data.clockAlarms,
         ),
     )
 
@@ -43,11 +45,14 @@ object Backup {
         val newTrips = backup.history.filter { it.id !in tripIds && it.outcome != TripOutcome.IN_PROGRESS }
         val placeIds = current.favorites.map { it.id }.toSet()
         val newPlaces = backup.favorites.filter { it.id !in placeIds }
+        val alarmIds = current.clockAlarms.map { it.id }.toSet()
+        val newAlarms = backup.clockAlarms.filter { it.id !in alarmIds }
         val merged = current.copy(
+            clockAlarms = current.clockAlarms + newAlarms,
             settings = backup.settings.copy(onboardingDone = current.settings.onboardingDone),
             favorites = current.favorites + newPlaces,
             history = (current.history + newTrips).sortedByDescending { it.startedAt }.take(Store.MAX_HISTORY),
         )
-        return merged to RestoreSummary(newTrips.size, newPlaces.size)
+        return merged to RestoreSummary(newTrips.size, newPlaces.size, newAlarms.size)
     }
 }

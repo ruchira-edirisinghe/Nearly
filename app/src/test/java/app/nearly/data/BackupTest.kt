@@ -33,15 +33,18 @@ class BackupTest {
             favorites = listOf(Favorite("f1", fort)),
             history = listOf(trip("a", 5)),
             activePlan = plan,
+            clockAlarms = listOf(ClockAlarm("c1", 6, 30)),
         )
         val backup = BackupFile(
             exportedAt = 0,
             settings = Settings(snoozeMeters = 1200, onboardingDone = false),
             favorites = listOf(Favorite("f1", fort), Favorite("f2", fort.copy(name = "Home"))),
             history = listOf(trip("a", 5), trip("b", 9), trip("c", 1)),
+            clockAlarms = listOf(ClockAlarm("c1", 6, 30), ClockAlarm("c2", 7, 15, listOf(6, 7))),
         )
         val (merged, summary) = Backup.merge(current, backup)
-        assertEquals(RestoreSummary(newTrips = 2, newPlaces = 1), summary)
+        assertEquals(RestoreSummary(newTrips = 2, newPlaces = 1, newAlarms = 1), summary)
+        assertEquals(listOf("c1", "c2"), merged.clockAlarms.map { it.id })
         assertEquals(listOf("b", "a", "c"), merged.history.map { it.id })
         assertEquals(listOf("f1", "f2"), merged.favorites.map { it.id })
         assertEquals(1200, merged.settings.snoozeMeters)
