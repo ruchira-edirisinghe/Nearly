@@ -24,6 +24,7 @@ import app.nearly.data.TripOutcome
 import app.nearly.data.TripPlan
 import app.nearly.data.TripRecord
 import app.nearly.engine.Fix
+import app.nearly.engine.Fmt
 import app.nearly.engine.Geo
 import app.nearly.engine.LocationPolicy
 import app.nearly.engine.TripClock
@@ -169,7 +170,7 @@ class TrackingService : LifecycleService() {
         val current = live ?: return
         live = current.copy(ringing = true, ringReason = event.reason)
         publish()
-        player.start(current.plan.alarm)
+        player.start(current.plan.alarm, Fmt.announcement(current.plan.destination.name, current.snapshot.distanceM))
         nm.notify(Notifications.ID_ALARM, Notifications.alarm(this, live!!))
         store.data.value.activeRecordId?.let { id ->
             store.data.value.history.firstOrNull { it.id == id }?.let {

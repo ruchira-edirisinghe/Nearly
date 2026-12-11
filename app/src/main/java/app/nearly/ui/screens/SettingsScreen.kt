@@ -140,7 +140,7 @@ fun SettingsScreen(
                     testJob?.cancel(); player.stop(); testing = false
                 } else {
                     testing = true
-                    player.start(settings.defaults)
+                    player.start(settings.defaults, Fmt.announcement("Your stop", 1500.0))
                     testJob = scope.launch { delay(8_000); player.stop(); testing = false }
                 }
             }

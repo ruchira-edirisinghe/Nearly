@@ -16,8 +16,10 @@ import androidx.compose.material.icons.rounded.DirectionsBike
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.GpsOff
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Train
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.TwoWheeler
@@ -118,6 +120,8 @@ fun AlarmOptionsCard(alarm: AlarmConfig, onChange: (AlarmConfig) -> Unit) {
         Spacer(Modifier.height(6.dp))
         ToggleRow(Icons.Rounded.Vibration, Nearly.colors.cyan, "Vibrate", "Strong repeating pattern", alarm.vibrate) { onChange(alarm.copy(vibrate = it)) }
         ToggleRow(Icons.Rounded.TrendingUp, Nearly.colors.amber, "Gentle start", "Volume rises over 30 seconds", alarm.gradualVolume) { onChange(alarm.copy(gradualVolume = it)) }
+        ToggleRow(Icons.Rounded.RecordVoiceOver, Nearly.colors.green, "Say the stop out loud", "\"Wake up. Fort is 1.5 kilometres away.\"", alarm.speak) { onChange(alarm.copy(speak = it)) }
+        ToggleRow(Icons.Rounded.FlashlightOn, Nearly.colors.primary, "Flash the torch", "Blinks the camera light while it rings", alarm.flash) { onChange(alarm.copy(flash = it)) }
         ToggleRow(Icons.Rounded.GpsOff, Nearly.colors.coral, "Ring if GPS drops", "Estimates where you are and rings to be safe", alarm.ringOnGpsLoss) { onChange(alarm.copy(ringOnGpsLoss = it)) }
     }
 }
