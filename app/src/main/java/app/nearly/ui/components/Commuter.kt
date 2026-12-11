@@ -130,9 +130,9 @@ private fun Snores(modifier: Modifier) {
                 p > 0.7f -> (1f - p) / 0.3f
                 else -> 1f
             }
-            val x = size.width * (0.74f + 0.14f * p)
-            val y = size.height * (0.16f - 0.16f * p)
-            val fontSize = (10f + 12f * p) * (size.minDimension / 220f)
+            val x = size.width * (0.66f + 0.24f * p)
+            val y = size.height * (0.26f - 0.28f * p)
+            val fontSize = (8f + 12f * p) * (size.minDimension / 220f)
             drawText(
                 measurer, "z",
                 topLeft = Offset(x, y),
