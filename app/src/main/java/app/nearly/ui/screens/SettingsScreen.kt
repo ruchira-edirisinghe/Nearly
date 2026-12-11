@@ -50,7 +50,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Upload
 import app.nearly.BuildConfig
+import app.nearly.NearlyApp
+import app.nearly.data.Backup
+import app.nearly.data.RestoreSummary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import app.nearly.alarm.AlarmPlayer
 import app.nearly.data.Settings
 import app.nearly.data.ThemeChoice
@@ -90,6 +99,36 @@ fun SettingsScreen(
             @Suppress("DEPRECATION") res.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
         }
         onChange { it.copy(defaults = it.defaults.copy(soundUri = uri?.toString())) }
+    }
+
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = Backup.export(NearlyApp.store.data.value, System.currentTimeMillis())
+                    context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+                }.isSuccess
+            }
+            Toast.makeText(context, if (ok) "Backup saved" else "Couldn't save the backup", Toast.LENGTH_SHORT).show()
+        }
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val file = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }
+                    .getOrNull()?.let(Backup::parse)
+            }
+            val message = if (file == null) {
+                "That isn't a Nearly backup"
+            } else {
+                var summary: RestoreSummary? = null
+                NearlyApp.store.update { current -> Backup.merge(current, file).also { summary = it.second }.first }
+                summary!!.let { "Restored ${it.newTrips} trips and ${it.newPlaces} places" }
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
     }
 
     Column(
@@ -169,6 +208,16 @@ fun SettingsScreen(
                 "Check less often while you're far away", settings.batterySaver,
             ) { on -> onChange { it.copy(batterySaver = on) } }
             LinkRow(Icons.Rounded.Shield, Nearly.colors.primary, "Permissions check", "Make sure the alarm can always ring", onOpenPermissions)
+        }
+
+        NearlyCard(Modifier.reveal(5).fillMaxWidth()) {
+            Text("Your data", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
+            LinkRow(Icons.Rounded.Upload, Nearly.colors.green, "Back up", "Save places, trips and settings to a file") {
+                exporter.launch("nearly-backup-${LocalDate.now()}.json")
+            }
+            LinkRow(Icons.Rounded.Download, Nearly.colors.amber, "Restore", "Add places and trips from a backup file") {
+                importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            }
         }
 
         NearlyCard(Modifier.reveal(5).fillMaxWidth()) {
