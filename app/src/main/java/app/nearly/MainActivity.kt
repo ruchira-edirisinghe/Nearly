@@ -197,7 +197,7 @@ class MainActivity : ComponentActivity() {
                                 onSaveFavorite = store::upsertFavorite,
                                 onDeleteFavorite = { store.deleteFavorite(it.id) },
                             )
-                            Tab.TRIPS -> TripsScreen(data.history, pad, onAgain = ::openPlan, onDelete = store::deleteRecord)
+                            Tab.TRIPS -> TripsScreen(data.history, pad, onAgain = ::openPlan, onDelete = store::deleteRecord, onRestore = store::upsertRecord)
                             Tab.STATS -> StatsScreen(data.history, pad)
                             Tab.SETTINGS -> SettingsScreen(
                                 data.settings, pad,
