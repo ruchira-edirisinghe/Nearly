@@ -210,5 +210,25 @@ class ScreenRenders {
         app.nearly.ui.screens.UpdateCard(app.nearly.update.UpdateState.Downloading(update, 0.42f), false, {}, {}, {})
     }
 
+    private val clocks = listOf(
+        app.nearly.data.ClockAlarm("c1", 6, 30, listOf(1, 2, 3, 4, 5), "Work"),
+        app.nearly.data.ClockAlarm("c2", 8, 0, listOf(6, 7), "Weekend run", enabled = false),
+        app.nearly.data.ClockAlarm("c3", 21, 45, emptyList(), "Pack for Kandy"),
+    )
+
+    @Test fun alarms() = render("20-alarms", false) { app.nearly.ui.screens.AlarmsScreen(clocks, {}, {}, {}) }
+
+    @Test fun alarmEditor() = render("21-alarm-editor", true) {
+        app.nearly.ui.screens.AlarmEditor(clocks[0], isNew = false, is24 = false, onSave = {}, onDelete = {})
+    }
+
+    @Test fun clockRinging() = render("22-clock-alarm", true) {
+        app.nearly.clock.ClockAlarmScreen(app.nearly.clock.ClockRinging(clocks[0], "6:30 AM"), {}, {})
+    }
+
+    @Test fun homeWithAlarm() = render("23-home-alarm", true) {
+        Shell(Tab.HOME) { HomeScreen(null, favorites, history, pad, {}, {}, {}, clockAlarms = clocks) }
+    }
+
     @Test fun statsEmpty() = render("13-stats-empty", true) { Shell(Tab.STATS) { StatsScreen(emptyList(), pad) } }
 }
