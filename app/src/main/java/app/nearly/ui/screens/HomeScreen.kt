@@ -54,6 +54,8 @@ import app.nearly.data.TripRecord
 import app.nearly.engine.Fmt
 import app.nearly.engine.Geo
 import app.nearly.engine.StatsCalc
+import app.nearly.engine.Suggest
+import app.nearly.engine.Suggestion
 import app.nearly.tracking.LiveTrip
 import app.nearly.ui.components.IconTile
 import app.nearly.ui.components.NearlyCard
@@ -61,6 +63,7 @@ import app.nearly.ui.components.SectionTitle
 import app.nearly.ui.theme.Nearly
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.TextStyle
@@ -104,6 +107,11 @@ fun HomeScreen(
         }
 
         Box(Modifier.reveal(1)) { HeroCard(live, onPlan = { onPlan(null) }, onOpenTrip = onOpenTrip) }
+
+        val usual = remember(history) { Suggest.usual(history, LocalDateTime.now(zone), zone) }
+        if (live == null && usual != null) {
+            Box(Modifier.reveal(2)) { UsualCard(usual) { onPlan(Place(usual.name, usual.point)) } }
+        }
 
         Box(Modifier.reveal(2)) { WeekStrip(today, history, zone) }
 
@@ -199,6 +207,34 @@ private fun HeroCard(live: LiveTrip?, onPlan: () -> Unit, onOpenTrip: () -> Unit
         }
         Box(Modifier.size(120.dp).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.10f))) {
             SleepingCommuter(Modifier.fillMaxSize().padding(top = 8.dp))
+        }
+    }
+}
+
+/** "Your usual around now": one tap to plan the trip you take most at this time of day. */
+@Composable
+private fun UsualCard(s: Suggestion, onGo: () -> Unit) {
+    val c = Nearly.colors
+    NearlyCard(Modifier.fillMaxWidth(), padding = 14.dp, onClick = onGo) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(s.mode.icon(), c.violet)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Your usual around now", style = MaterialTheme.typography.labelMedium, color = c.violet)
+                Text(s.name, style = MaterialTheme.typography.titleSmall, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOfNotNull(s.mode.label, s.typicalMinutes?.let { "~" + Fmt.duration(it * 60) }, "${s.times} trips").joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = c.textMuted,
+                )
+            }
+            Row(
+                Modifier.clip(RoundedCornerShape(12.dp)).background(c.violet).padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Go", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Rounded.ArrowForward, null, tint = Color.White, modifier = Modifier.size(16.dp))
+            }
         }
     }
 }
