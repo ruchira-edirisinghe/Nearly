@@ -18,6 +18,8 @@ data class AppData(
     /** The trip being tracked right now, so tracking survives the service being restarted. */
     val activePlan: TripPlan? = null,
     val activeRecordId: String? = null,
+    /** Time-of-day alarms, separate from the location alarm. */
+    val clockAlarms: List<ClockAlarm> = emptyList(),
 )
 
 /**
@@ -64,6 +66,13 @@ class Store(context: Context) {
     }
 
     fun deleteFavorite(id: String) = update { d -> d.copy(favorites = d.favorites.filterNot { it.id == id }) }
+
+    fun upsertClockAlarm(alarm: ClockAlarm) = update { d ->
+        val i = d.clockAlarms.indexOfFirst { it.id == alarm.id }
+        d.copy(clockAlarms = if (i >= 0) d.clockAlarms.toMutableList().also { it[i] = alarm } else d.clockAlarms + alarm)
+    }
+
+    fun deleteClockAlarm(id: String) = update { d -> d.copy(clockAlarms = d.clockAlarms.filterNot { it.id == id }) }
 
     companion object {
         const val MAX_HISTORY = 300
