@@ -53,6 +53,10 @@ import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.runtime.collectAsState
+import app.nearly.update.Updater
 import app.nearly.BuildConfig
 import app.nearly.NearlyApp
 import app.nearly.data.Backup
@@ -101,6 +105,7 @@ fun SettingsScreen(
         onChange { it.copy(defaults = it.defaults.copy(soundUri = uri?.toString())) }
     }
 
+    val update by Updater.state.collectAsState()
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
@@ -217,6 +222,17 @@ fun SettingsScreen(
             }
             LinkRow(Icons.Rounded.Download, Nearly.colors.amber, "Restore", "Add places and trips from a backup file") {
                 importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            }
+        }
+
+        NearlyCard(Modifier.reveal(5).fillMaxWidth()) {
+            Text("Updates", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
+            ToggleRow(
+                Icons.Rounded.Autorenew, Nearly.colors.primary, "Check when the app opens",
+                "Looks for a new version on GitHub", settings.checkUpdates,
+            ) { on -> onChange { it.copy(checkUpdates = on) } }
+            LinkRow(Icons.Rounded.SystemUpdate, Nearly.colors.violet, "Check now", updateStatusLine(update)) {
+                scope.launch { Updater.check(manual = true) }
             }
         }
 

@@ -68,6 +68,9 @@ import app.nearly.ui.screens.Perms
 import app.nearly.ui.screens.PermissionsScreen
 import app.nearly.ui.screens.PlanScreen
 import app.nearly.ui.theme.NearlyTheme
+import app.nearly.ui.screens.UpdateSheet
+import app.nearly.update.UpdateState
+import app.nearly.update.Updater
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
@@ -224,6 +227,23 @@ class MainActivity : ComponentActivity() {
                 }
                 }
             }
+            // New version on GitHub: offered once the opening animation is out of the way.
+            val update by Updater.state.collectAsStateWithLifecycle()
+            val offer = when (val u = update) {
+                is UpdateState.Available -> u.manual || u.release.version != data.settings.skippedUpdate
+                is UpdateState.Downloading, is UpdateState.Installing -> true
+                is UpdateState.Failed -> u.release != null
+                else -> false
+            }
+            if (offer && !preloading && data.settings.onboardingDone) NearlyTheme(data.settings.theme) {
+                UpdateSheet(
+                    state = update,
+                    tripRunning = live != null,
+                    onUpdate = { r -> lifecycleScope.launch { Updater.downloadAndInstall(this@MainActivity, r) } },
+                    onLater = Updater::dismiss,
+                    onSkip = { r -> store.updateSettings { it.copy(skippedUpdate = r.version) }; Updater.dismiss() },
+                )
+            }
             // Plays once per launch on top of the app, which is already loading underneath.
             if (preloading) NearlyTheme(data.settings.theme) { Preloader(onFinished = { preloading = false }) }
             }
@@ -233,6 +253,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Every time the app comes to the front, look for a newer release (throttled inside).
+        if (NearlyApp.store.data.value.settings.checkUpdates) lifecycleScope.launch { Updater.checkOnOpen() }
     }
 
     override fun onResume() {

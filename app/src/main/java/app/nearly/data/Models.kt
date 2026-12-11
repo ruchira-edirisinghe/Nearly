@@ -110,4 +110,8 @@ data class Settings(
     /** Distance the "snooze" button adds before ringing again, in meters. */
     val snoozeMeters: Int = 500,
     val onboardingDone: Boolean = false,
+    /** Look for a new version on GitHub every time the app opens. */
+    val checkUpdates: Boolean = true,
+    /** A version the user chose to skip, so it isn't offered again on every open. */
+    val skippedUpdate: String? = null,
 )
