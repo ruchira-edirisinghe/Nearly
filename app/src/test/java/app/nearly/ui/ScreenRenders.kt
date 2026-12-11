@@ -149,4 +149,9 @@ class ScreenRenders {
     @Test fun settingsLight() = settings(false)
 
     @Test fun permissions() = render("08-permissions", false) { PermissionsScreen(onDone = {}) }
+
+    // First run: no trips or places yet, so the illustrated empty states show.
+    @Test fun homeEmpty() = render("11-home-empty", true) { Shell(Tab.HOME) { HomeScreen(null, emptyList(), emptyList(), pad, {}, {}, {}) } }
+    @Test fun tripsEmpty() = render("12-trips-empty", false) { Shell(Tab.TRIPS) { TripsScreen(emptyList(), pad, {}, {}) } }
+    @Test fun statsEmpty() = render("13-stats-empty", true) { Shell(Tab.STATS) { StatsScreen(emptyList(), pad) } }
 }
