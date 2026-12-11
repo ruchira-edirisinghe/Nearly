@@ -1,0 +1,164 @@
+package app.nearly.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.GpsFixed
+import androidx.compose.material.icons.rounded.GpsOff
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import app.nearly.engine.Fmt
+import app.nearly.tracking.LiveTrip
+import app.nearly.ui.components.InfoTile
+import app.nearly.ui.components.MoonScene
+import app.nearly.ui.components.NightBrush
+import app.nearly.ui.components.PrimaryButton
+import app.nearly.ui.components.ProgressRing
+import app.nearly.ui.components.SectionTitle
+import app.nearly.ui.theme.Nearly
+import java.text.DateFormat
+import java.util.Date
+
+/** The "sleep now" screen while a trip is running. */
+@Composable
+fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -> Unit)? = null) {
+    val s = trip.snapshot
+    var confirmEnd by remember { mutableStateOf(false) }
+    val timeFmt = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Nearly.colors.bg)
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        // Hero: night sky card with the big distance, like the kit's bedtime screen.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(32.dp))
+                .background(NightBrush)
+                .padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Bedtime, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "RINGS AT ${Fmt.distance(trip.boundaryMeters).uppercase()}",
+                    style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (s.distanceM == null) "Sleep well" else "Sleep well, we'll wake you",
+                style = MaterialTheme.typography.titleLarge, color = Color.White,
+            )
+            Spacer(Modifier.height(16.dp))
+            ProgressRing(
+                s.progress,
+                Modifier.size(230.dp),
+                track = Color.White.copy(alpha = 0.10f),
+            ) {
+                MoonScene(Modifier.fillMaxSize().padding(18.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                if (s.distanceM == null) "Finding you…" else Fmt.distance(s.distanceM),
+                style = MaterialTheme.typography.displayMedium, color = Color.White,
+            )
+            Text(
+                "to ${trip.plan.destination.name}" + if (s.estimated) " (estimated)" else "",
+                style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f),
+            )
+        }
+
+        mapSlot?.let {
+            Box(Modifier.fillMaxWidth().aspectRatio(1.4f).clip(RoundedCornerShape(24.dp))) { it() }
+        }
+
+        SectionTitle("More info")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            InfoTile(Icons.Rounded.Schedule, Nearly.colors.primary, Fmt.duration(s.etaSeconds), "Time left", Modifier.weight(1f))
+            InfoTile(Icons.Rounded.Speed, Nearly.colors.cyan, if (s.speedMps > 0.5) Fmt.speedKmh(s.speedMps) else "Stopped", "Speed", Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            InfoTile(Icons.Rounded.Route, Nearly.colors.violet, Fmt.distance(s.travelledM), "Travelled", Modifier.weight(1f))
+            InfoTile(
+                Icons.Rounded.NotificationsActive, Nearly.colors.amber,
+                s.etaSeconds?.let { timeFmt.format(Date(System.currentTimeMillis() + (it * 1000).toLong())) } ?: "--",
+                "Arrive about", Modifier.weight(1f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            InfoTile(Icons.Rounded.Bedtime, Nearly.colors.green, timeFmt.format(Date(trip.startedAt)), "Started", Modifier.weight(1f))
+            InfoTile(
+                if (s.gpsLost) Icons.Rounded.GpsOff else Icons.Rounded.GpsFixed,
+                if (s.gpsLost) Nearly.colors.coral else Nearly.colors.green,
+                when {
+                    s.gpsLost -> "Lost"
+                    s.accuracyM == null -> "Searching"
+                    else -> "±${s.accuracyM.toInt()} m"
+                },
+                "GPS", Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        PrimaryButton("End trip", onClick = { confirmEnd = true }, icon = Icons.Rounded.Stop, color = Nearly.colors.coral, modifier = Modifier.fillMaxWidth())
+        Text(
+            "You can lock your phone. Keep it charged above 15% for longer trips.",
+            style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+    }
+
+    if (confirmEnd) {
+        AlertDialog(
+            onDismissRequest = { confirmEnd = false },
+            title = { Text("End this trip?") },
+            text = { Text("The alarm for ${trip.plan.destination.name} won't ring.") },
+            confirmButton = { TextButton(onClick = { confirmEnd = false; onEnd() }) { Text("End trip", color = Nearly.colors.coral) } },
+            dismissButton = { TextButton(onClick = { confirmEnd = false }) { Text("Keep going") } },
+            containerColor = Nearly.colors.surface,
+        )
+    }
+}
