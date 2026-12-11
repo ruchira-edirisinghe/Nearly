@@ -1,5 +1,10 @@
 package app.nearly.ui.screens
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Brush
+import app.nearly.ui.motion.RollingText
+import app.nearly.ui.motion.rememberBreath
+import app.nearly.ui.motion.reveal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +82,7 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
         // Hero: night sky card with the big distance, like the kit's bedtime screen.
         Column(
             Modifier
+                .reveal(0)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(32.dp))
                 .background(NightBrush)
@@ -97,15 +103,26 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
                 style = MaterialTheme.typography.titleLarge, color = Color.White,
             )
             Spacer(Modifier.height(16.dp))
-            ProgressRing(
-                s.progress,
-                Modifier.size(230.dp),
-                track = Color.White.copy(alpha = 0.10f),
-            ) {
-                MoonScene(Modifier.fillMaxSize().padding(18.dp))
+            // The ring breathes slowly while Nearly listens, like someone asleep.
+            val breath = rememberBreath()
+            Box(contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(270.dp)) {
+                    val r = size.minDimension / 2 * (0.86f + 0.10f * breath)
+                    drawCircle(
+                        Brush.radialGradient(listOf(Color(0xFF3E6BFF).copy(alpha = 0.18f + 0.16f * breath), Color.Transparent), center, r),
+                        r,
+                    )
+                }
+                ProgressRing(
+                    s.progress,
+                    Modifier.size(230.dp),
+                    track = Color.White.copy(alpha = 0.10f),
+                ) {
+                    MoonScene(Modifier.fillMaxSize().padding(18.dp))
+                }
             }
             Spacer(Modifier.height(14.dp))
-            Text(
+            RollingText(
                 if (s.distanceM == null) "Finding you…" else Fmt.distance(s.distanceM),
                 style = MaterialTheme.typography.displayMedium, color = Color.White,
             )
@@ -118,15 +135,15 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
         TripWarnings(trip)
 
         mapSlot?.let {
-            Box(Modifier.fillMaxWidth().aspectRatio(1.4f).clip(RoundedCornerShape(24.dp))) { it() }
+            Box(Modifier.reveal(1).fillMaxWidth().aspectRatio(1.4f).clip(RoundedCornerShape(24.dp))) { it() }
         }
 
-        SectionTitle("More info")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle("More info", Modifier.reveal(2))
+        Row(Modifier.reveal(3), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             InfoTile(Icons.Rounded.Schedule, Nearly.colors.primary, Fmt.duration(s.etaSeconds), "Time left", Modifier.weight(1f))
             InfoTile(Icons.Rounded.Speed, Nearly.colors.cyan, if (s.speedMps > 0.5) Fmt.speedKmh(s.speedMps) else "Stopped", "Speed", Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.reveal(4), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             InfoTile(Icons.Rounded.Route, Nearly.colors.violet, Fmt.distance(s.travelledM), "Travelled", Modifier.weight(1f))
             InfoTile(
                 Icons.Rounded.NotificationsActive, Nearly.colors.amber,
@@ -134,7 +151,7 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
                 "Arrive about", Modifier.weight(1f),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.reveal(5), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             InfoTile(Icons.Rounded.Bedtime, Nearly.colors.green, timeFmt.format(Date(trip.startedAt)), "Started", Modifier.weight(1f))
             InfoTile(
                 if (s.gpsLost) Icons.Rounded.GpsOff else Icons.Rounded.GpsFixed,
@@ -148,7 +165,7 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
             )
         }
         Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.reveal(6), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PrimaryButton("Share ETA", onClick = { shareEta(context, trip) }, icon = Icons.Rounded.Share, modifier = Modifier.weight(1f))
             PrimaryButton("End trip", onClick = { confirmEnd = true }, icon = Icons.Rounded.Stop, color = Nearly.colors.coral, modifier = Modifier.weight(1f))
         }
