@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
@@ -36,6 +37,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,7 +75,10 @@ fun HomeScreen(
     onPlan: (Place?) -> Unit,
     onOpenTrip: () -> Unit,
     onSeeAllTrips: () -> Unit,
+    onSaveFavorite: (Favorite) -> Unit = {},
+    onDeleteFavorite: (Favorite) -> Unit = {},
 ) {
+    var editing by remember { mutableStateOf<Favorite?>(null) }
     val zone = remember { ZoneId.systemDefault() }
     val today = LocalDate.now(zone)
     val greeting = when (LocalTime.now(zone).hour) {
@@ -113,7 +120,14 @@ fun HomeScreen(
                     val usual = history.filter { it.outcome == TripOutcome.ARRIVED && Geo.distance(it.destination, f.place.point) < 1500 }
                         .mapNotNull(StatsCalc::durationMinutes).sorted().let { it.getOrNull(it.size / 2) }
                     NearlyCard(Modifier.animateItem().width(170.dp), onClick = { onPlan(f.place) }) {
-                        IconTile(f.defaultMode.icon(), Nearly.colors.primary)
+                        Row(verticalAlignment = Alignment.Top) {
+                            PlaceBadge(f)
+                            Spacer(Modifier.weight(1f))
+                            Icon(
+                                Icons.Rounded.MoreHoriz, "Edit ${f.place.name}", tint = Nearly.colors.textMuted,
+                                modifier = Modifier.clip(CircleShape).clickable { editing = f }.padding(4.dp).size(20.dp),
+                            )
+                        }
                         Spacer(Modifier.height(12.dp))
                         Text(f.place.name, style = MaterialTheme.typography.titleSmall, color = Nearly.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
@@ -138,6 +152,15 @@ fun HomeScreen(
             }
         }
         Spacer(Modifier.height(8.dp))
+    }
+
+    editing?.let { f ->
+        PlaceEditorSheet(
+            fav = f,
+            onDismiss = { editing = null },
+            onSave = { onSaveFavorite(it); editing = null },
+            onDelete = { onDeleteFavorite(it); editing = null },
+        )
     }
 }
 

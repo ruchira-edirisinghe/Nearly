@@ -194,6 +194,8 @@ class MainActivity : ComponentActivity() {
                                 onPlan = ::openPlan,
                                 onOpenTrip = { liveOpen = true },
                                 onSeeAllTrips = { tab = Tab.TRIPS },
+                                onSaveFavorite = store::upsertFavorite,
+                                onDeleteFavorite = { store.deleteFavorite(it.id) },
                             )
                             Tab.TRIPS -> TripsScreen(data.history, pad, onAgain = ::openPlan, onDelete = store::deleteRecord)
                             Tab.STATS -> StatsScreen(data.history, pad)
