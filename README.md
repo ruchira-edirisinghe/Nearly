@@ -2,6 +2,8 @@
 
 <img src="docs/art/hero.jpg" alt="Nearly: sleep through the ride, wake up before your stop" width="100%">
 
+<img src="docs/art/icon.png" alt="Nearly app icon" width="96">
+
 # Nearly
 
 **A location alarm for Android. Pin your stop, fall asleep, wake up before you get there.**
