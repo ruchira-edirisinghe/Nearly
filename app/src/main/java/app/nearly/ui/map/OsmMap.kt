@@ -29,6 +29,7 @@ import app.nearly.data.GeoPoint
 import app.nearly.net.OpenServices
 import app.nearly.ui.theme.Nearly
 import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
@@ -37,6 +38,7 @@ import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline as OsmPolyline
@@ -104,6 +106,7 @@ private class Holder {
     var downX = 0f
     var downY = 0f
     var gestureReported = false
+    var onTap: ((GeoPoint) -> Unit)? = null
     var onGesture: (() -> Unit)? = null
     var interactive = true
 }
@@ -119,6 +122,7 @@ private fun reportGesture(h: Holder) {
  *
  * @param move a one-off camera move, e.g. to a search result.
  * @param onCameraMoved called with the new centre after the user pans or zooms.
+ * @param onTap called with the tapped (or long-pressed) point.
  * @param onUserGesture called when the user starts dragging or pinching the map.
  */
 @Composable
@@ -130,6 +134,7 @@ fun OsmMap(
     initialZoom: Double = 8.0,
     move: CameraMove? = null,
     onCameraMoved: ((GeoPoint) -> Unit)? = null,
+    onTap: ((GeoPoint) -> Unit)? = null,
     onUserGesture: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -149,6 +154,17 @@ fun OsmMap(
             controller.setCenter(initialCenter.osm())
             isVerticalMapRepetitionEnabled = false
             setScrollableAreaLimitLatitude(MapView.getTileSystem().maxLatitude, MapView.getTileSystem().minLatitude, 0)
+            // Taps reach this only when no marker took them. Callbacks are read from the holder so they stay current.
+            overlays.add(
+                0,
+                MapEventsOverlay(object : MapEventsReceiver {
+                    override fun singleTapConfirmedHelper(p: OsmPoint): Boolean {
+                        val cb = holder.onTap ?: return false
+                        cb(p.nearly()); return true
+                    }
+                    override fun longPressHelper(p: OsmPoint): Boolean = singleTapConfirmedHelper(p)
+                }),
+            )
             val slop = ViewConfiguration.get(context).scaledTouchSlop
             setOnTouchListener { v, ev ->
                 if (!holder.interactive) return@setOnTouchListener true
@@ -205,6 +221,7 @@ fun OsmMap(
                     holder.lastDark = dark
                 }
                 holder.interactive = interactive
+                holder.onTap = onTap
                 holder.onGesture = onUserGesture
                 render(m, holder, content, colors.primary, colors.coral, dark)
                 if (move != null && move.key != holder.lastMoveKey) {
