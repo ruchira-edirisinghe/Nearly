@@ -25,12 +25,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +78,9 @@ fun TripsScreen(
     val zone = remember { ZoneId.systemDefault() }
     val today = LocalDate.now(zone)
     val done = history.filter { it.outcome != TripOutcome.IN_PROGRESS }
-    val groups = done.groupBy { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }
+    var query by rememberSaveable { mutableStateOf("") }
+    val shownTrips = if (query.isBlank()) done else done.filter { it.destinationName.contains(query.trim(), ignoreCase = true) }
+    val groups = shownTrips.groupBy { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }
     val dayFmt = remember { DateTimeFormatter.ofPattern("EEE d MMM") }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -101,6 +109,30 @@ fun TripsScreen(
                 "${done.size} trips · ${Fmt.duration(done.sumOf { StatsCalc.durationMinutes(it) ?: 0.0 } * 60)} on the move",
                 style = MaterialTheme.typography.bodyMedium, color = Nearly.colors.textMuted,
             )
+        }
+        if (done.size >= 5) {
+            item(key = "search") {
+                SearchField(query, { query = it }, Modifier.reveal(1))
+            }
+        }
+        if (done.isNotEmpty() && shownTrips.isEmpty()) {
+            item(key = "none") {
+                Text(
+                    "No trips to \"${query.trim()}\" yet.",
+                    style = MaterialTheme.typography.bodyMedium, color = Nearly.colors.textMuted,
+                    modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        if (done.isEmpty()) {
+            item {
+                EmptyState(
+                    Art.TRIPS, "Nothing here yet",
+                    "Finished trips are listed here with their time, distance and when the alarm rang.",
+                    Modifier.reveal(1), height = 220.dp,
+                )
+            }
         }
         var shown = 0
         groups.forEach { (date, trips) ->
@@ -139,6 +171,33 @@ fun TripsScreen(
             actionColor = Nearly.colors.primary,
         )
     }
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
+    val c = Nearly.colors
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surface).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Search, null, tint = c.textMuted)
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) Text("Search your trips", style = MaterialTheme.typography.bodyLarge, color = c.textMuted)
+            BasicTextField(
+                query, onQuery, singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.text),
+                cursorBrush = SolidColor(c.primary),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (query.isNotEmpty()) {
+            Icon(
+                Icons.Rounded.Close, "Clear", tint = c.textMuted,
+                modifier = Modifier.clip(CircleShape).clickable { onQuery("") }.padding(2.dp),
+            )
+        }
     }
 }
 
