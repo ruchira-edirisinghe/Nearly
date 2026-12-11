@@ -1,0 +1,12 @@
+.gradle/
+build/
+.idea/
+*.iml
+.kotlin/
+captures/
+# Holds sdk.dir and MAPS_API_KEY: never commit
+local.properties
+# Release signing: never commit the keystore or its passwords
+keystore.properties
+*.jks
+*.keystore
