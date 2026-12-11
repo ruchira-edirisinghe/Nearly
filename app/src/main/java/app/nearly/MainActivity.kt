@@ -69,6 +69,7 @@ import app.nearly.ui.screens.PermissionsScreen
 import app.nearly.ui.screens.PlanScreen
 import app.nearly.ui.theme.NearlyTheme
 import app.nearly.ui.screens.UpdateSheet
+import app.nearly.ui.screens.AlarmsScreen
 import app.nearly.update.UpdateState
 import app.nearly.update.Updater
 import java.util.UUID
@@ -78,6 +79,8 @@ class MainActivity : ComponentActivity() {
     private var incoming by mutableStateOf<Place?>(null)
     /** The widget's "+" asks for a fresh planner. */
     private var newTrip by mutableStateOf(false)
+    /** The alarm-clock icon in the status bar asks for the alarm list. */
+    private var openAlarms by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The system splash shows the icon on the night sky; the Compose preloader takes it from there.
@@ -98,6 +101,8 @@ class MainActivity : ComponentActivity() {
                 var planFor by remember { mutableStateOf<Place?>(null) }
                 var liveOpen by rememberSaveable { mutableStateOf(true) }
                 var permsOpen by rememberSaveable { mutableStateOf(false) }
+                var alarmsOpen by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(openAlarms) { if (openAlarms) { alarmsOpen = true; openAlarms = false } }
                 val trip = live
 
                 // A place shared from another app opens the planner straight away.
@@ -111,6 +116,7 @@ class MainActivity : ComponentActivity() {
 
                 val screen = when {
                     !data.settings.onboardingDone || permsOpen -> Screen.SETUP
+                    alarmsOpen -> Screen.ALARMS
                     trip != null && liveOpen -> Screen.LIVE
                     planOpen -> Screen.PLAN
                     else -> Screen.TABS
@@ -168,6 +174,15 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
+                    Screen.ALARMS -> {
+                        BackHandler { alarmsOpen = false }
+                        AlarmsScreen(
+                            alarms = data.clockAlarms,
+                            onBack = { alarmsOpen = false },
+                            onSave = store::upsertClockAlarm,
+                            onDelete = { store.deleteClockAlarm(it.id) },
+                        )
+                    }
                     Screen.PLAN -> {
                         BackHandler { planOpen = false }
                         key(planFor) { PlanScreen(
@@ -204,6 +219,8 @@ class MainActivity : ComponentActivity() {
                                 onPlan = ::openPlan,
                                 onOpenTrip = { liveOpen = true },
                                 onSeeAllTrips = { tab = Tab.TRIPS },
+                                clockAlarms = data.clockAlarms,
+                                onOpenAlarms = { alarmsOpen = true },
                                 onSaveFavorite = store::upsertFavorite,
                                 onDeleteFavorite = { store.deleteFavorite(it.id) },
                             )
@@ -272,6 +289,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         intent ?: return
+        if (intent.action == ACTION_OPEN_ALARMS) {
+            openAlarms = true
+            return
+        }
         if (intent.action == ACTION_NEW_TRIP) {
             newTrip = true
             return
@@ -300,10 +321,11 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_NEW_TRIP = "app.nearly.NEW_TRIP"
+        const val ACTION_OPEN_ALARMS = "app.nearly.OPEN_ALARMS"
     }
 }
 
-private enum class Screen { SETUP, TABS, PLAN, LIVE }
+private enum class Screen { SETUP, TABS, PLAN, LIVE, ALARMS }
 
 /**
  * Planner and live trip rise up over the tabs like sheets and sink back down when closed.
@@ -312,7 +334,7 @@ private enum class Screen { SETUP, TABS, PLAN, LIVE }
 private fun screenTransition(from: Screen, to: Screen): ContentTransform {
     val rise = tween<IntOffset>(Motion.LONG, easing = Motion.Arrive)
     val sink = tween<IntOffset>(Motion.MEDIUM, easing = Motion.Leave)
-    val sheets = setOf(Screen.PLAN, Screen.LIVE)
+    val sheets = setOf(Screen.PLAN, Screen.LIVE, Screen.ALARMS)
     return when {
         to in sheets && from == Screen.TABS ->
             (slideInVertically(rise) { it / 5 } + fadeIn(tween(Motion.MEDIUM)))
