@@ -37,6 +37,7 @@ import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
+import org.osmdroid.tileprovider.MapTileProviderBasic
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.BoundingBox
@@ -45,6 +46,7 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
+import org.osmdroid.views.overlay.TilesOverlay
 import org.osmdroid.views.overlay.Polyline as OsmPolyline
 import org.osmdroid.util.GeoPoint as OsmPoint
 
@@ -57,6 +59,13 @@ object Tiles {
         "OpenStreetMap", 0, 19, 256, ".png",
         arrayOf("https://tile.openstreetmap.org/"),
         "© OpenStreetMap contributors",
+    )
+
+    /** Railway lines and station names on a transparent layer, for train trips. */
+    val railways: OnlineTileSourceBase = XYTileSource(
+        "OpenRailwayMap", 2, 19, 256, ".png",
+        arrayOf("https://tiles.openrailwaymap.org/standard/"),
+        "© OpenRailwayMap",
     )
 
     /** Invert, turn the hues back round, then stretch from the app's navy to a soft white. */
@@ -106,12 +115,15 @@ data class MapContent(
     val fitKey: Any? = null,
     /** Keep all [fit] points in view as they move (live trip): reframes when one nears the edge or they get small. */
     val follow: Boolean = false,
+    /** Draw railway lines and station names over the map. */
+    val railways: Boolean = false,
 )
 
 private class Holder {
     var circle: Polygon? = null
     var routeLine: OsmPolyline? = null
     var destMarker: Marker? = null
+    var railLayer: TilesOverlay? = null
     var meMarker: Marker? = null
     var lastFitKey: Any? = Unit
     var lastMoveKey: Long? = null
@@ -211,6 +223,7 @@ fun OsmMap(
         lifecycle.addObserver(obs)
         onDispose {
             lifecycle.removeObserver(obs)
+            holder.railLayer?.onDetach(map)
             map.onDetach()
         }
     }
@@ -237,6 +250,7 @@ fun OsmMap(
                     m.overlayManager.tilesOverlay.setLoadingBackgroundColor(if (dark) colors.bg.toArgb() else AColor.rgb(242, 239, 233))
                     holder.lastDark = dark
                 }
+                railways(m, holder, content.railways)
                 holder.interactive = interactive
                 holder.onTap = onTap
                 holder.onGesture = onUserGesture
@@ -263,7 +277,7 @@ fun OsmMap(
             },
         )
         Text(
-            "© OpenStreetMap contributors",
+            if (content.railways) "© OpenStreetMap contributors · OpenRailwayMap" else "© OpenStreetMap contributors",
             style = MaterialTheme.typography.labelSmall,
             color = colors.textMuted,
             modifier = Modifier
@@ -272,6 +286,25 @@ fun OsmMap(
                 .background(colors.bg.copy(alpha = 0.75f), RoundedCornerShape(50))
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         )
+    }
+}
+
+/** Adds or removes the transparent railway layer, just above the street tiles. */
+private fun railways(m: MapView, h: Holder, show: Boolean) {
+    val layer = h.railLayer
+    if (show && layer == null) {
+        val provider = MapTileProviderBasic(m.context, Tiles.railways)
+        val overlay = TilesOverlay(provider, m.context).apply {
+            setLoadingBackgroundColor(AColor.TRANSPARENT)
+            setLoadingLineColor(AColor.TRANSPARENT)
+        }
+        provider.tileRequestCompleteHandlers.add(m.tileRequestCompleteHandler)
+        m.overlays.add(0, overlay)
+        h.railLayer = overlay
+    } else if (!show && layer != null) {
+        m.overlays.remove(layer)
+        layer.onDetach(m)
+        h.railLayer = null
     }
 }
 
