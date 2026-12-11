@@ -5,6 +5,25 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.nearly.ui.BottomBar
+import app.nearly.ui.Tab
+import app.nearly.ui.screens.HomeScreen
+import app.nearly.ui.screens.SettingsScreen
+import app.nearly.ui.screens.StatsScreen
+import app.nearly.ui.screens.TripsScreen
+import app.nearly.ui.theme.Nearly
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -40,43 +59,95 @@ class MainActivity : ComponentActivity() {
             val data by store.data.collectAsStateWithLifecycle()
             val live by ActiveTrip.state.collectAsStateWithLifecycle()
             NearlyTheme(data.settings.theme) {
+                var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+                var planOpen by rememberSaveable { mutableStateOf(false) }
+                var planFor by remember { mutableStateOf<Place?>(null) }
+                var liveOpen by rememberSaveable { mutableStateOf(true) }
+                var permsOpen by rememberSaveable { mutableStateOf(false) }
                 val trip = live
+
+                // A place shared from another app opens the planner straight away.
+                LaunchedEffect(incoming) {
+                    incoming?.let { planFor = it; planOpen = true; incoming = null }
+                }
+                fun openPlan(place: Place?) { planFor = place; planOpen = true }
+
                 when {
-                    !data.settings.onboardingDone -> PermissionsScreen(onDone = {
-                        store.updateSettings { it.copy(onboardingDone = true) }
-                    })
-                    trip != null -> LiveTripScreen(
-                        trip,
-                        onEnd = { TrackingService.send(this, TrackingService.ACTION_STOP) },
-                        mapSlot = {
-                            val dest = trip.plan.destination.point
-                            OsmMap(
-                                content = MapContent(
-                                    destination = dest,
-                                    radiusMeters = trip.boundaryMeters,
-                                    me = trip.position,
-                                    fit = listOfNotNull(trip.position, dest),
-                                    fitKey = trip.recordId to (trip.position != null),
-                                ),
-                                initialCenter = dest,
-                                initialZoom = 12.0,
+                    !data.settings.onboardingDone || permsOpen -> {
+                        BackHandler(enabled = permsOpen) { permsOpen = false }
+                        PermissionsScreen(onDone = {
+                            store.updateSettings { it.copy(onboardingDone = true) }
+                            permsOpen = false
+                        })
+                    }
+                    trip != null && liveOpen -> {
+                        BackHandler { liveOpen = false }
+                        LiveTripScreen(
+                            trip,
+                            onEnd = { TrackingService.send(this, TrackingService.ACTION_STOP) },
+                            mapSlot = {
+                                val dest = trip.plan.destination.point
+                                OsmMap(
+                                    content = MapContent(
+                                        destination = dest,
+                                        radiusMeters = trip.boundaryMeters,
+                                        me = trip.position,
+                                        fit = listOfNotNull(trip.position, dest),
+                                        fitKey = trip.recordId to (trip.position != null),
+                                    ),
+                                    initialCenter = dest,
+                                    initialZoom = 12.0,
+                                )
+                            },
+                        )
+                    }
+                    planOpen -> {
+                        BackHandler { planOpen = false }
+                        key(planFor) { PlanScreen(
+                            defaults = data.settings.defaults,
+                            defaultMode = data.settings.defaultMode,
+                            history = data.history,
+                            favorites = data.favorites,
+                            initial = planFor,
+                            onToggleFavorite = { place, mode, radius ->
+                                val existing = data.favorites.firstOrNull { Geo.distance(it.place.point, place.point) < 30 }
+                                if (existing != null) store.deleteFavorite(existing.id)
+                                else store.upsertFavorite(Favorite(UUID.randomUUID().toString(), place, defaultMode = mode, radiusMeters = radius))
+                            },
+                            onBack = { planOpen = false },
+                        ) { plan ->
+                            planOpen = false
+                            liveOpen = true
+                            TrackingService.startTrip(this, plan)
+                        } }
+                    }
+                    else -> Box(Modifier.fillMaxSize().background(Nearly.colors.bg)) {
+                        val pad = PaddingValues(bottom = 110.dp)
+                        when (tab) {
+                            Tab.HOME -> HomeScreen(
+                                live = trip,
+                                favorites = data.favorites,
+                                history = data.history,
+                                contentPadding = pad,
+                                onPlan = ::openPlan,
+                                onOpenTrip = { liveOpen = true },
+                                onSeeAllTrips = { tab = Tab.TRIPS },
                             )
-                        },
-                    )
-                    else -> PlanScreen(
-                        defaults = data.settings.defaults,
-                        defaultMode = data.settings.defaultMode,
-                        history = data.history,
-                        favorites = data.favorites,
-                        initial = incoming,
-                        onToggleFavorite = { place, mode, radius ->
-                            val existing = data.favorites.firstOrNull { Geo.distance(it.place.point, place.point) < 30 }
-                            if (existing != null) store.deleteFavorite(existing.id)
-                            else store.upsertFavorite(Favorite(UUID.randomUUID().toString(), place, defaultMode = mode, radiusMeters = radius))
-                        },
-                    ) { plan ->
-                        incoming = null
-                        TrackingService.startTrip(this, plan)
+                            Tab.TRIPS -> TripsScreen(data.history, pad, onAgain = ::openPlan, onDelete = store::deleteRecord)
+                            Tab.STATS -> StatsScreen(data.history, pad)
+                            Tab.SETTINGS -> SettingsScreen(
+                                data.settings, pad,
+                                onChange = { f -> store.updateSettings(f) },
+                                onOpenPermissions = { permsOpen = true },
+                            )
+                        }
+                        if (tab != Tab.HOME) BackHandler { tab = Tab.HOME }
+                        BottomBar(
+                            current = tab,
+                            onTab = { tab = it },
+                            onAdd = { if (trip != null) liveOpen = true else openPlan(null) },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
                     }
                 }
             }
