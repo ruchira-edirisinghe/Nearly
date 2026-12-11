@@ -196,5 +196,19 @@ class ScreenRenders {
     @Config(qualifiers = "w393dp-h2600dp-xxhdpi")
     @Test fun settingsTall() = render("16-settings-full", false) { Shell(Tab.SETTINGS) { SettingsScreen(Settings(), pad, {}, {}) } }
 
+    private val update = app.nearly.update.Release(
+        "0.3.0",
+        "## What's new\n- **Spoken alarm**: hears your stop's name out loud\n- A home-screen widget that adapts to its size\n- A richer trip notification with a journey line\n- Edit saved places, launcher shortcuts\n- Backup and restore",
+        "", 14_800_000, "",
+    )
+
+    @Test fun updateAvailable() = render("19-update", false) {
+        app.nearly.ui.screens.UpdateCard(app.nearly.update.UpdateState.Available(update), false, {}, {}, {})
+    }
+
+    @Test fun updateDownloading() = render("19-update", true) {
+        app.nearly.ui.screens.UpdateCard(app.nearly.update.UpdateState.Downloading(update, 0.42f), false, {}, {}, {})
+    }
+
     @Test fun statsEmpty() = render("13-stats-empty", true) { Shell(Tab.STATS) { StatsScreen(emptyList(), pad) } }
 }
