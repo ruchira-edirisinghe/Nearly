@@ -1,5 +1,6 @@
 package app.nearly.net
 
+import app.nearly.BuildConfig
 import app.nearly.data.GeoPoint
 import app.nearly.data.Place
 import app.nearly.engine.Polyline
@@ -24,7 +25,7 @@ import java.net.URLEncoder
  * Both ask for a descriptive User-Agent and light use; Nearly debounces search and caches routes.
  */
 object OpenServices {
-    const val USER_AGENT = "Nearly/0.1 (Android location alarm)"
+    const val USER_AGENT = "Nearly/${BuildConfig.VERSION_NAME} (Android location alarm)"
     private val json = Json { ignoreUnknownKeys = true }
 
     private suspend fun get(url: String): String = withContext(Dispatchers.IO) {
