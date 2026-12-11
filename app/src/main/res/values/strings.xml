@@ -6,4 +6,6 @@
     <string name="channel_alarm_desc">Rings when you are close to your destination.</string>
     <string name="channel_alert">Heads-up alerts</string>
     <string name="channel_alert_desc">Gentle early warnings and GPS problems.</string>
+    <string name="widget_desc">Distance to your stop, or one-tap saved places</string>
+    <string name="tile_label">Nearly</string>
 </resources>
