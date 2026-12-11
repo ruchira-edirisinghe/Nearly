@@ -115,3 +115,15 @@ data class Settings(
     /** A version the user chose to skip, so it isn't offered again on every open. */
     val skippedUpdate: String? = null,
 )
+
+/** A plain alarm clock: rings at a time of day, once or on chosen weekdays. */
+@Serializable
+data class ClockAlarm(
+    val id: String,
+    val hour: Int,
+    val minute: Int,
+    /** ISO weekdays it repeats on (1 = Monday ... 7 = Sunday); empty means ring once. */
+    val days: List<Int> = emptyList(),
+    val label: String = "",
+    val enabled: Boolean = true,
+)
