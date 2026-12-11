@@ -7,4 +7,7 @@
     <color name="nt_muted">#6B7591</color>
     <color name="nt_warn">#D9364C</color>
     <color name="nt_chip">#EEF2FD</color>
+    <!-- Home-screen widget. -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_chip">#EEF2FD</color>
 </resources>

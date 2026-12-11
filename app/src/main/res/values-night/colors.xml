@@ -4,4 +4,6 @@
     <color name="nt_muted">#9AA3BF</color>
     <color name="nt_warn">#FF7A8A</color>
     <color name="nt_chip">#232B47</color>
+    <color name="widget_bg">#141A2E</color>
+    <color name="widget_chip">#222A46</color>
 </resources>
