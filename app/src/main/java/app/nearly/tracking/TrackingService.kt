@@ -27,6 +27,8 @@ import app.nearly.engine.Geo
 import app.nearly.engine.LocationPolicy
 import app.nearly.engine.TripEngine
 import app.nearly.engine.TripEvent
+import app.nearly.widget.NearlyWidget
+import app.nearly.widget.TripTileService
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -210,6 +212,7 @@ class TrackingService : LifecycleService() {
         engine = null
         live = null
         ActiveTrip.set(null)
+        refreshSurfaces(force = true)
         nm.cancel(Notifications.ID_ALARM)
         nm.cancel(Notifications.ID_PRE)
         nm.cancel(Notifications.ID_GPS)
@@ -222,12 +225,21 @@ class TrackingService : LifecycleService() {
         val current = live ?: return
         live = current.copy(snapshot = e.snapshot, boundaryMeters = e.boundaryMeters())
         ActiveTrip.set(live)
+        refreshSurfaces(force = false)
         if (!current.ringing) nm.notify(Notifications.ID_TRIP, Notifications.trip(this, live!!))
         // Keep the CPU awake only when the boundary might be close or GPS is gone, so the
         // dead-reckoning ticks keep running in deep sleep without draining the battery all trip.
         val snap = e.snapshot
         val close = snap.distanceM?.let { it - e.boundaryMeters() < 15_000 } ?: false
         if (close || snap.gpsLost || current.ringing) acquireWakeLock() else releaseWakeLock()
+    }
+
+    /** Home-screen widget and Quick Settings tile follow the trip, throttled to spare the battery. */
+    private fun refreshSurfaces(force: Boolean) {
+        TripTileService.refresh(applicationContext)
+        val ctx = applicationContext
+        // Runs on the app-wide scope so the final "trip over" update survives the service stopping.
+        NearlyApp.instance.scope.launch { NearlyWidget.refresh(ctx, if (force) 0 else 30_000) }
     }
 
     @SuppressLint("MissingPermission")

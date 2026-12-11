@@ -74,6 +74,7 @@ dependencies {
     implementation(libs.serialization.json)
     implementation(libs.play.services.location)
     implementation(libs.osmdroid)
+    implementation(libs.glance.appwidget)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
