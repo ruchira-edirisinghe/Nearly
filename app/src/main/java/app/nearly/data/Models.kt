@@ -49,6 +49,10 @@ data class AlarmConfig(
     val soundUri: String? = null,
     /** If GPS goes silent long enough that we may have passed the boundary, ring anyway. */
     val ringOnGpsLoss: Boolean = true,
+    /** Read the stop's name and distance out loud between rings. */
+    val speak: Boolean = true,
+    /** Flash the camera torch while ringing, for noisy carriages and deep sleepers. */
+    val flash: Boolean = false,
 )
 
 @Serializable
