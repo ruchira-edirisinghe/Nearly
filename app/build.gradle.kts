@@ -53,6 +53,10 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        // Screen renders inflate real resources and fonts under Robolectric.
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
@@ -76,6 +80,11 @@ dependencies {
     implementation(libs.osmdroid)
     implementation(libs.glance.appwidget)
     debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
 }

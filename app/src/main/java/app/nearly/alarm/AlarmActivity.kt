@@ -87,7 +87,7 @@ class AlarmActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AlarmScreen(trip: LiveTrip, snoozeMeters: Int, onSnooze: () -> Unit, onAwake: () -> Unit) {
+internal fun AlarmScreen(trip: LiveTrip, snoozeMeters: Int, onSnooze: () -> Unit, onAwake: () -> Unit) {
     val s = trip.snapshot
     NightBackground {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
