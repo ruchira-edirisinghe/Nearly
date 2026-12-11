@@ -82,6 +82,8 @@ class TripEngine(
     private var snoozeUntilM: Double? = null
     private var snoozedAtMs: Long? = null
     private var routeFactor: Double = defaultRouteFactor(plan.mode)
+    /** Update interval we asked for after the last good fix; GPS only counts as lost after missing a few of these. */
+    private var expectedGapMs: Long = 0L
 
     private val alarm = plan.alarm
     private val mode = plan.mode
@@ -125,6 +127,7 @@ class TripEngine(
         )
         snapshot = snapshot.copy(etaSeconds = eta(dist, fix.timeMs))
         events += evaluate(effective(dist, fix.accuracyM), fix.timeMs, estimated = false)
+        expectedGapMs = policy().intervalMs
         return events
     }
 
@@ -140,7 +143,7 @@ class TripEngine(
             events += ring(AlarmReason.SNOOZE_OVER)
         }
 
-        if (silentMs < GPS_LOST_AFTER_MS) return events
+        if (silentMs < lostAfterMs()) return events
         if (!snapshot.gpsLost) events += TripEvent.GpsLost
 
         // Dead reckoning: assume we kept going at the faster of our recent and average speed.
@@ -177,6 +180,12 @@ class TripEngine(
         return LocationPolicy(interval, high)
     }
 
+    /**
+     * How long without a fix before GPS counts as lost: 90 s, or two missed updates plus slack when
+     * we're deliberately polling slowly far from the destination (battery saver asks every 2 min).
+     */
+    fun lostAfterMs(): Long = max(GPS_LOST_AFTER_MS, expectedGapMs * 2 + 30_000)
+
     /** Distance from the pin at which the main alarm is expected to ring. */
     fun boundaryMeters(): Double = when (alarm.trigger) {
         TriggerKind.DISTANCE -> alarm.radiusMeters.toDouble()
@@ -191,7 +200,7 @@ class TripEngine(
     private fun accept(fix: Fix, prev: Fix?): Boolean {
         if (fix.accuracyM > MAX_ACCURACY_M) {
             // Accept a coarse fix only when we have nothing recent: better than flying blind.
-            return prev == null || fix.timeMs - prev.timeMs > GPS_LOST_AFTER_MS
+            return prev == null || fix.timeMs - prev.timeMs > lostAfterMs()
         }
         if (prev == null) return true
         val dt = (fix.timeMs - prev.timeMs) / 1000.0
