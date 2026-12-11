@@ -24,6 +24,10 @@ class NearlyApp : Application() {
         instance = this
         store = Store(this)
         Notifications.createChannels(this)
+        // Launcher shortcuts mirror the saved places.
+        scope.launch {
+            store.data.map { it.favorites }.distinctUntilChanged().collect { Shortcuts.publish(this@NearlyApp, it) }
+        }
         // The widget lists saved places; keep it in step when they change.
         scope.launch {
             store.data.map { it.favorites }.distinctUntilChanged().drop(1).collect {
