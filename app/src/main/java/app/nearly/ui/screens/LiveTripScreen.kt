@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.GpsOff
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.nearly.engine.Fmt
 import app.nearly.tracking.LiveTrip
@@ -58,6 +60,7 @@ import java.util.Date
 @Composable
 fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -> Unit)? = null) {
     val s = trip.snapshot
+    val context = LocalContext.current
     var confirmEnd by remember { mutableStateOf(false) }
     val timeFmt = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
 
@@ -112,6 +115,8 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
             )
         }
 
+        TripWarnings(trip)
+
         mapSlot?.let {
             Box(Modifier.fillMaxWidth().aspectRatio(1.4f).clip(RoundedCornerShape(24.dp))) { it() }
         }
@@ -143,7 +148,10 @@ fun LiveTripScreen(trip: LiveTrip, onEnd: () -> Unit, mapSlot: (@Composable () -
             )
         }
         Spacer(Modifier.height(4.dp))
-        PrimaryButton("End trip", onClick = { confirmEnd = true }, icon = Icons.Rounded.Stop, color = Nearly.colors.coral, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PrimaryButton("Share ETA", onClick = { shareEta(context, trip) }, icon = Icons.Rounded.Share, modifier = Modifier.weight(1f))
+            PrimaryButton("End trip", onClick = { confirmEnd = true }, icon = Icons.Rounded.Stop, color = Nearly.colors.coral, modifier = Modifier.weight(1f))
+        }
         Text(
             "You can lock your phone. Keep it charged above 15% for longer trips.",
             style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted,
