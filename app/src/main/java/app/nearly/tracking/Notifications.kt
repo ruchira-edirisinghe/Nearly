@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import app.nearly.MainActivity
@@ -105,6 +107,12 @@ object Notifications {
 
     const val ACTION_SHARE_ETA = "app.nearly.SHARE_ETA"
 
+    /** Commuter artwork shrunk to notification-icon size. */
+    private fun art(context: Context, res: Int): Bitmap? = runCatching {
+        val full = BitmapFactory.decodeResource(context.resources, res) ?: return null
+        Bitmap.createScaledBitmap(full, 192, 192, true).also { if (it !== full) full.recycle() }
+    }.getOrNull()
+
     fun alarm(context: Context, live: LiveTrip): Notification {
         val fullScreen = PendingIntent.getActivity(
             context, 1,
@@ -120,6 +128,7 @@ object Notifications {
             .setSmallIcon(R.drawable.ic_stat_nearly)
             .setColor(BLUE)
             .setContentTitle("Wake up! ${live.plan.destination.name} is near")
+            .setLargeIcon(art(context, R.drawable.char_waking))
             .setContentText(why)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
