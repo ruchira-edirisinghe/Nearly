@@ -1,3 +1,7 @@
 <resources>
     <color name="window_bg">#0D1222</color>
+    <color name="nt_accent">#8AA8FF</color>
+    <color name="nt_muted">#9AA3BF</color>
+    <color name="nt_warn">#FF7A8A</color>
+    <color name="nt_chip">#232B47</color>
 </resources>
