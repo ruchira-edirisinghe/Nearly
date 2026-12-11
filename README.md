@@ -1,58 +1,292 @@
+<div align="center">
+
+<img src="docs/art/hero.jpg" alt="Nearly: sleep through the ride, wake up before your stop" width="100%">
+
 # Nearly
 
-A location alarm for Android. Pin where you're going, pick a radius, and sleep:
-Nearly wakes you when you're close, no matter how long the trip takes.
+**A location alarm for Android. Pin your stop, fall asleep, wake up before you get there.**
 
-Built for trips like Colombo Fort → Mirigama by train, where the travel time is never the same.
+[![Download APK](https://img.shields.io/github/v/release/ruchira-edirisinghe/Nearly?label=Download%20APK&logo=android&color=1F5EFF&style=for-the-badge)](https://github.com/ruchira-edirisinghe/Nearly/releases/latest)
 
-## Features
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
+![OpenStreetMap](https://img.shields.io/badge/Maps-OpenStreetMap-7EBC6F?logo=openstreetmap&logoColor=white)
+![No accounts](https://img.shields.io/badge/accounts-none-FF5268)
+[![License: MIT](https://img.shields.io/badge/license-MIT-8E6CFF)](LICENSE)
 
-- **Wake by distance or by time**: ring inside a radius (300 m – 10 km), or a set number of minutes before the estimated arrival.
-- **Early heads-up**: a quiet notification further out, before the real alarm.
-- **Alarm that actually wakes you**: full-screen over the lock screen, alarm audio stream (rings in silent mode), gentle volume ramp, strong vibration, swipe up to dismiss, snooze by distance.
-- **Map picker**: OpenStreetMap with light and dark styles, place search (stations highlighted), drop a pin anywhere, paste coordinates or map links, "Share to Nearly" / "Open with Nearly" from other map apps (including Google Maps short links).
-- **Travel times per mode**: train, bus, car, motorbike, bicycle and walking, from real road routes where possible, and learned from your own past trips (great for trains and buses).
-- **Live trip screen**: distance left, ETA, speed, distance travelled, GPS accuracy, map with your position and the alarm circle, Share ETA.
-- **Safety nets**: rings on an estimate if GPS drops (tunnels, dead zones), warns when alarm volume is off or battery is low, guides you through battery/autostart settings on Xiaomi, Samsung, Oppo, Vivo and others.
-- **Battery-aware tracking**: checks rarely while far away and every few seconds near the boundary, based on the fastest you could be moving.
-- **History and stats**: trip log, time on the move, last-7-days chart, travel modes, typical time per place.
-- **Saved places**, "Go again", home-screen widget, Quick Settings tile, day/night themes.
+</div>
 
-No accounts, no API keys, no billing. Trips are stored only on the phone.
+---
 
-## How the alarm decides
+## 🚆 The 5:15 to Mirigama
 
-The engine lives in `app/src/main/java/app/nearly/engine/TripEngine.kt` and is plain Kotlin with unit tests.
+You get on at Colombo Fort. The carriage is warm, the rails go *ka-thunk, ka-thunk*, and your eyes start to close.
 
-- Distance is the straight line to the pin, minus half the GPS uncertainty, so a fuzzy fix rings a little early rather than late.
-- The ETA uses the trip's own average speed once there's enough data (trains stop at stations), blended with the current speed, times a route factor that turns the straight line into track or road distance.
-- The next location request is timed from the worst-case time to the boundary at the mode's top speed.
-- If GPS goes silent for 90 s, it keeps estimating from the last speed and rings if you may have passed the boundary.
+A normal alarm can't help here. Will the ride take 1 h 10 or 1 h 40? That depends on signals, crossings and how long the train waits at Ragama. Set it too early and you're awake for half an hour. Set it too late and you're in Polgahawela.
 
-## Build
+**Nearly doesn't care about the clock. It watches the map.** Tell it where you're getting off, and it rings when you're about **2 km out**, whether that's in 50 minutes or 2 hours. No guessing, no peeking at the window every few stops, no accidental trip to the end of the line.
 
-Requirements: JDK 17 and the Android SDK (Android Studio works too).
+It works just as well on the bus home, a long taxi ride, a cycle tour, or a walk through a city you don't know.
 
-```sh
-./gradlew :app:assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest   # engine, parsing and stats tests
+---
+
+## ✨ How it works
+
+<img src="docs/art/how-it-works.jpg" alt="1. Pin your stop. 2. Lock your phone and sleep. 3. Wake before you arrive." width="100%">
+
+1. **Pin your stop.** Search for a place (stations come first), drop a pin anywhere on the map, paste coordinates, or share a location from another maps app.
+2. **Pick when to wake.** Inside a radius (300 m to 10 km), or a set number of minutes (2 to 30) before you arrive.
+3. **Lock your phone and sleep.** Nearly tracks you in the background with a small notification showing the distance left.
+4. **Wake up.** A full-screen alarm lights up the lock screen, rings even on silent, and won't stop until you swipe up. Need a few more minutes? Snooze it 500 m closer.
+
+---
+
+## 🛤️ However you travel
+
+<img src="docs/art/travel-modes.jpg" alt="Train, bus, car, motorbike, bicycle and walk" width="100%">
+
+Each mode has its own sense of speed, so estimates and tracking fit the way you move.
+
+| Mode | Typical speed | Top speed used for safety | Travel time comes from |
+| --- | --- | --- | --- |
+| 🚆 Train | 40 km/h | 100 km/h | Your past trips, then a typical speed |
+| 🚌 Bus | 25 km/h | 80 km/h | Your past trips, then the road route × 1.6 for stops |
+| 🚗 Car | 40 km/h | 120 km/h | Your past trips, then the road route |
+| 🏍️ Motorbike | 35 km/h | 100 km/h | Your past trips, then the road route × 0.9 |
+| 🚲 Bicycle | 14 km/h | 35 km/h | Your past trips, then the cycling route |
+| 🚶 Walk | 4.8 km/h | 8 km/h | Your past trips, then the walking route |
+
+The more you ride, the better it gets: once you've done a trip a few times, Nearly uses the median of your own times instead of a guess.
+
+---
+
+## 📱 A look inside
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-home-dark.png" width="200"><br><sub><b>Home</b>, saved places and recent trips</sub></td>
+    <td align="center"><img src="docs/screenshots/03-live-trip-dark.png" width="200"><br><sub><b>Live trip</b>, distance, ETA and speed</sub></td>
+    <td align="center"><img src="docs/screenshots/04-alarm-dark.png" width="200"><br><sub><b>Alarm</b>, swipe up when you're awake</sub></td>
+    <td align="center"><img src="docs/screenshots/06-stats-dark.png" width="200"><br><sub><b>Stats</b>, your week on the move</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/02-home-live-trip-light.png" width="200"><br><sub><b>Home</b> during a trip</sub></td>
+    <td align="center"><img src="docs/screenshots/05-trips-light.png" width="200"><br><sub><b>Trips</b>, every ride with "Go again"</sub></td>
+    <td align="center"><img src="docs/screenshots/07-settings-light.png" width="200"><br><sub><b>Settings</b>, defaults, alarm and theme</sub></td>
+    <td align="center"><img src="docs/screenshots/08-permissions-light.png" width="200"><br><sub><b>Setup</b>, so the alarm really rings</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary>All screens, light and dark</summary>
+<br>
+<img src="docs/screenshots/all-screens.jpg" alt="Every Nearly screen in light and dark" width="100%">
+</details>
+
+---
+
+## 🧳 Everything it packs
+
+<table>
+<tr><td width="50%" valign="top">
+
+### ⏰ An alarm that actually wakes you
+- Full-screen over the lock screen, even when the phone is asleep
+- Plays on the **alarm** audio stream, so it rings even with the phone on silent
+- Gentle start that ramps up over about 30 s, plus strong vibration
+- **Swipe up to dismiss**, so a sleepy tap can't switch it off
+- **Snooze by distance**: rings again 500 m closer, or after 3 minutes if the train is sitting at a station
+- An **early heads-up** notification further out (5 km by default)
+- Pick your own ringtone, or test the alarm from Settings
+
+</td><td width="50%" valign="top">
+
+### 🗺️ Maps without a bill
+- OpenStreetMap with matching **light and dark** map styles
+- Place search with railway stations highlighted
+- Tap or long-press anywhere to move the pin
+- Paste coordinates in almost any format, or a map link
+- **Share to Nearly** or **Open with Nearly** from other map apps, including Google Maps short links
+- Live map follows you and your stop, with a Recenter button
+
+</td></tr>
+<tr><td valign="top">
+
+### 🛰️ Tracking you can trust
+- Keeps watching with the screen off in a foreground service
+- If GPS drops in a tunnel or dead zone, it **keeps estimating** and rings if you might have passed your stop
+- Warns you when the alarm volume is off or the battery is low
+- Walks you through battery and autostart settings on Xiaomi, Samsung, Oppo, Vivo and others
+
+</td><td valign="top">
+
+### 🔋 Easy on the battery
+- Checks rarely while you're far away, then every few seconds near your stop
+- Timing is based on the fastest you could be moving, so it never checks too late
+- Optional battery saver mode for very long trips
+
+</td></tr>
+<tr><td valign="top">
+
+### 📊 Your trips, remembered
+- Trip log with time, distance, average speed and when the alarm rang
+- Time on the move, arrival rate and longest trip
+- Last 7 days chart and a breakdown by travel mode
+- Typical journey time for each saved place
+
+</td><td valign="top">
+
+### 🧩 Little things
+- Saved places and one-tap **Go again**
+- **Share ETA** with someone waiting for you
+- Home-screen **widget** and a **Quick Settings tile**
+- Day, night or follow-the-system themes
+- Wake by distance or by time, set per trip
+
+</td></tr>
+</table>
+
+---
+
+## 🧠 How the alarm decides
+
+The brain is [`TripEngine.kt`](app/src/main/java/app/nearly/engine/TripEngine.kt). It's plain Kotlin with no Android code, so every rule below is covered by unit tests.
+
+```mermaid
+flowchart LR
+    A[New GPS fix] --> B{Accurate enough?<br/>within 400 m}
+    B -- no --> W[Wait for the next fix]
+    B -- yes --> C[Distance to stop<br/>minus half the GPS error]
+    C --> D{Inside the radius,<br/>or ETA under your minutes?}
+    D -- yes --> R[🔔 Ring]
+    D -- no --> E[Plan the next check<br/>from the worst-case time<br/>to the boundary]
+    E --> W
+    G[GPS silent too long] --> H[Dead reckoning<br/>from the last speed]
+    H --> I{Could you have<br/>passed the boundary?}
+    I -- yes --> R
 ```
 
-Install on a phone with USB debugging on:
+- **It rings early rather than late.** Distance is the straight line to your pin minus half the GPS uncertainty, so a fuzzy fix rings a bit early instead of a bit late.
+- **The ETA learns your ride.** It starts from the trip's own average speed (trains stop at stations), blends in the current speed, and multiplies by a route factor that turns a straight line into track or road (1.15 for trains, 1.25 for walking, 1.3 for roads).
+- **It checks only as often as needed.** The next location request is timed from the fastest you could reach the boundary at your mode's top speed. Far away that can be minutes; close in it's seconds.
+- **It doesn't panic about a quiet GPS.** Signal counts as lost after at least 90 s, or longer when it was deliberately checking rarely. After that it dead-reckons from your last speed and rings if you might have crossed the line.
+- **It ignores teleports.** Impossible jumps faster than the mode allows are thrown away.
+- **It uses the phone's monotonic clock**, so changing the time or crossing time zones can't confuse it.
+
+---
+
+## 🔒 Private by design
+
+- **No account, no sign-up, no analytics, no ads.**
+- Trips, places and settings live in one file on your phone (`nearly.json`) and never leave it.
+- The only network calls are for map tiles, place search and routes, all to open OpenStreetMap services. None of them need a key, and none of them know who you are.
+- Your location is used only while a trip is running.
+
+| Permission | Why Nearly asks |
+| --- | --- |
+| Location | Follows you to your stop, only during a trip |
+| Notifications | Shows the distance left and rings the alarm |
+| Full-screen alarm | Lights the alarm up over the lock screen |
+| No battery limits (recommended) | Stops Android from pausing Nearly mid-trip |
+
+---
+
+## 📥 Install
+
+1. Grab **`Nearly-0.1.0.apk`** from the [latest release](https://github.com/ruchira-edirisinghe/Nearly/releases/latest) on your phone.
+2. Open it and allow your browser or file manager to **install unknown apps** when Android asks.
+3. Open Nearly and allow location, notifications and the full-screen alarm. Set battery to **No restrictions**.
+4. In Settings, tap **Test the alarm** with the phone on silent. If it rings, you're ready to sleep.
+
+Needs Android 8.0 (Oreo) or newer. Play Protect may warn that it doesn't know the app, because it's not on the Play Store. Tap **More details → Install anyway**.
+
+---
+
+## 🛠️ Build it yourself
+
+You need **JDK 17** and the **Android SDK** (Android Studio has both).
 
 ```sh
+git clone https://github.com/ruchira-edirisinghe/Nearly.git
+cd Nearly
+
+./gradlew :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest    # engine, parsing, estimate and stats tests
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## Field test checklist
+**Screenshots without a phone.** Every screen in this README is drawn on the JVM with Robolectric. Run this to get fresh PNGs in `app/build/renders/`:
 
-1. Open Nearly, allow location, notifications and the full-screen alarm; set battery to "No restrictions".
-2. Settings → Test the alarm, with the phone on silent. It should still ring.
-3. Plan a short trip (e.g. a stop 2–3 km away by bus) with a 1 km radius, lock the phone, and ride.
-4. Check the alarm rang near 1 km, then look at the trip in Trips.
+```sh
+./gradlew :app:testDebugUnitTest --tests "app.nearly.ui.ScreenRenders"
+```
 
-## Credits
+**Signed release builds.** Put a `keystore.properties` in the project root (it's git-ignored) and run `./gradlew :app:assembleRelease`:
 
-Maps © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, map styles © [CARTO](https://carto.com/attributions).
-Search by [Photon](https://photon.komoot.io) (komoot). Routes by [OSRM](https://project-osrm.org) on [FOSSGIS](https://routing.openstreetmap.de) servers.
-Font: [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), SIL Open Font License (see `third_party/`).
+```properties
+storeFile=/path/to/your-release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+<details>
+<summary><b>What's inside</b></summary>
+
+| | |
+| --- | --- |
+| Language | Kotlin 2.2, JDK 17 |
+| UI | Jetpack Compose, Material 3, Plus Jakarta Sans |
+| Location | Fused Location Provider in a foreground service |
+| Maps | osmdroid with CARTO Voyager and Dark Matter tiles |
+| Search | Photon (komoot), geocoding from OpenStreetMap data |
+| Routes | OSRM on the FOSSGIS servers (car, bike, foot) |
+| Widget | Jetpack Glance, plus a Quick Settings tile |
+| Storage | One JSON file with kotlinx.serialization |
+| Tests | JUnit for the engine, Robolectric for screen renders |
+
+```
+app/src/main/java/app/nearly/
+├── engine/     TripEngine, distance and ETA maths, coordinate parsing, estimates, stats
+├── tracking/   foreground service, live trip state, notifications
+├── alarm/      alarm screen and player
+├── net/        Photon search, reverse geocoding, OSRM routes, short-link expansion
+├── data/       models and the JSON store
+├── widget/     home-screen widget and Quick Settings tile
+└── ui/         theme, components, map, and every screen
+```
+
+</details>
+
+---
+
+## 🧪 Field test checklist
+
+Nearly is new, so a real ride is the best test.
+
+1. Allow location, notifications and the full-screen alarm, and set battery to **No restrictions**.
+2. **Settings → Test the alarm** with the phone on silent. It should still ring.
+3. Plan a short trip (a stop 2 to 3 km away by bus) with a **1 km** radius, lock the phone, and ride.
+4. Check that the alarm rang near 1 km, then look at the trip in **Trips**.
+
+Found something odd? [Open an issue](https://github.com/ruchira-edirisinghe/Nearly/issues) with your phone model, the travel mode, and what happened.
+
+---
+
+## 🙏 Credits
+
+- Maps © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, map styles © [CARTO](https://carto.com/attributions)
+- Search by [Photon](https://photon.komoot.io) from komoot
+- Routes by [OSRM](https://project-osrm.org) on [FOSSGIS](https://routing.openstreetmap.de) servers
+- Map view by [osmdroid](https://github.com/osmdroid/osmdroid)
+- Font: [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), SIL Open Font License (see [`third_party/`](third_party/))
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 Ruchira Edirisinghe
+
+<div align="center">
+<br>
+<sub>Made in Sri Lanka for everyone who has ever woken up one stop too late. 🌙</sub>
+</div>
