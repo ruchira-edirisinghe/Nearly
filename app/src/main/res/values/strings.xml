@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Nearly</string>
+    <string name="channel_trip">Active trip</string>
+    <string name="channel_trip_desc">Shows distance and time left while a trip is running.</string>
+    <string name="channel_alarm">Arrival alarm</string>
+    <string name="channel_alarm_desc">Rings when you are close to your destination.</string>
+    <string name="channel_alert">Heads-up alerts</string>
+    <string name="channel_alert_desc">Gentle early warnings and GPS problems.</string>
+</resources>
