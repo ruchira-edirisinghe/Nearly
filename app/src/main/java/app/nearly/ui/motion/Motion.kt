@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -63,14 +65,18 @@ fun Modifier.pressScale(interaction: MutableInteractionSource, pressed: Float = 
 }
 
 /**
- * Clickable with a springy press. Put it before clip/background in the chain so the whole
- * surface scales together.
+ * Clickable with a springy press and a light haptic tick. Put it before clip/background in the
+ * chain so the whole surface scales together.
  */
 fun Modifier.bouncyClick(enabled: Boolean = true, pressed: Float = 0.96f, onClick: () -> Unit): Modifier = composed {
     val interaction = remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
     this
         .pressScale(interaction, pressed)
-        .clickable(interaction, LocalIndication.current, enabled = enabled, onClick = onClick)
+        .clickable(interaction, LocalIndication.current, enabled = enabled) {
+            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+            onClick()
+        }
 }
 
 /**
