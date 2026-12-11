@@ -1,5 +1,7 @@
 package app.nearly.ui.screens
 
+import app.nearly.ui.components.Art
+import app.nearly.ui.components.EmptyState
 import app.nearly.ui.motion.RollingText
 import app.nearly.ui.motion.bouncyClick
 import app.nearly.ui.motion.reveal
@@ -100,16 +102,11 @@ fun HomeScreen(
 
         SectionTitle("Saved places", Modifier.reveal(3))
         if (favorites.isEmpty()) {
-            NearlyCard(Modifier.reveal(4).fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(Icons.Rounded.Star, Nearly.colors.amber)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        "Tap the star on a place to save it here. Home, work, your usual station.",
-                        style = MaterialTheme.typography.bodyMedium, color = Nearly.colors.textMuted,
-                    )
-                }
-            }
+            EmptyState(
+                Art.PLACES, "No saved places yet",
+                "Tap the star on a place to keep it here. Home, work, your usual station.",
+                Modifier.reveal(4), height = 150.dp,
+            )
         } else {
             LazyRow(Modifier.reveal(4), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(favorites, key = { it.id }) { f ->
@@ -130,10 +127,11 @@ fun HomeScreen(
 
         SectionTitle("Recent trips", Modifier.reveal(5), action = if (history.isNotEmpty()) "See all" else null, onAction = onSeeAllTrips)
         if (recent.isEmpty()) {
-            NearlyCard(Modifier.reveal(6).fillMaxWidth()) {
-                Text("No trips yet", style = MaterialTheme.typography.titleSmall, color = Nearly.colors.text)
-                Text("Your trips, times and distances show up here.", style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted)
-            }
+            EmptyState(
+                Art.TRIPS, "No trips yet",
+                "Pin a stop and take a nap. Your trips, times and distances show up here.",
+                Modifier.reveal(6),
+            )
         } else {
             recent.forEachIndexed { i, r ->
                 Box(Modifier.reveal(6 + i)) { RecentRow(r, today, zone) { onPlan(Place(r.destinationName, r.destination)) } }

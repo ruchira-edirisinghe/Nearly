@@ -1,5 +1,7 @@
 package app.nearly.ui.screens
 
+import app.nearly.ui.components.Art
+import app.nearly.ui.components.Illustration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -107,6 +109,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Illustration(Art.SETUP, Modifier.reveal(0), height = 200.dp)
         Text("Before your first trip", style = MaterialTheme.typography.headlineMedium, color = Nearly.colors.text)
         Text(
             "Nearly has to keep working with the screen off in your pocket. These make sure the alarm actually rings.",

@@ -1,5 +1,7 @@
 package app.nearly.ui.screens
 
+import app.nearly.ui.components.Art
+import app.nearly.ui.components.EmptyState
 import app.nearly.ui.motion.reveal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +72,15 @@ fun StatsScreen(history: List<TripRecord>, contentPadding: PaddingValues) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("Stats", style = MaterialTheme.typography.headlineMedium, color = c.text)
+
+        if (s.trips == 0) {
+            EmptyState(
+                Art.STATS, "Your stats wake up after your first trip",
+                "Time on the move, how often you arrive, and your usual times to each place.",
+                Modifier.reveal(1), height = 220.dp,
+            )
+            return@Column
+        }
 
         // Headline number, in the kit's "24h 50m" style.
         NearlyCard(Modifier.reveal(1).fillMaxWidth()) {
