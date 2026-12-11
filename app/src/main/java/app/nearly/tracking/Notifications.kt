@@ -25,6 +25,7 @@ object Notifications {
     const val ID_ALARM = 2
     const val ID_PRE = 3
     const val ID_GPS = 4
+    const val ID_CLOCK = 5
 
     private const val BLUE = 0xFF1F5EFF.toInt()
 

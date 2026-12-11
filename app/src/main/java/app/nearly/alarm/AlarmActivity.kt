@@ -180,7 +180,7 @@ internal fun AlarmScreen(trip: LiveTrip, snoozeMeters: Int, onSnooze: () -> Unit
 
 /** Three rings that keep growing out from the centre and fading, staggered like sound waves. */
 @Composable
-private fun AlarmRipples(modifier: Modifier = Modifier) {
+internal fun AlarmRipples(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "ripples")
     val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "phase")
     Canvas(modifier) {

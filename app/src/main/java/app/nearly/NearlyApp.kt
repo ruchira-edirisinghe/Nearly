@@ -2,6 +2,7 @@ package app.nearly
 
 import android.app.Application
 import app.nearly.data.Store
+import app.nearly.clock.ClockScheduler
 import app.nearly.tracking.Notifications
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,16 @@ class NearlyApp : Application() {
         instance = this
         store = Store(this)
         Notifications.createChannels(this)
+        // Alarm clocks: arm what's on, disarm what was deleted, whenever the list changes.
+        scope.launch {
+            var before = emptyList<app.nearly.data.ClockAlarm>()
+            store.data.map { it.clockAlarms }.distinctUntilChanged().collect { now ->
+                val ids = now.map { it.id }.toSet()
+                before.filter { it.id !in ids }.forEach { ClockScheduler.cancel(this@NearlyApp, it.id) }
+                now.forEach { ClockScheduler.sync(this@NearlyApp, it) }
+                before = now
+            }
+        }
         // Launcher shortcuts mirror the saved places.
         scope.launch {
             store.data.map { it.favorites }.distinctUntilChanged().collect { Shortcuts.publish(this@NearlyApp, it) }
