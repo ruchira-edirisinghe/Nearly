@@ -1,0 +1,288 @@
+package app.nearly.ui.map
+
+import android.content.Context
+import android.graphics.Color as AColor
+import android.graphics.Paint
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.view.MotionEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import app.nearly.data.GeoPoint
+import app.nearly.net.OpenServices
+import app.nearly.ui.theme.Nearly
+import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapListener
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
+import org.osmdroid.tileprovider.tilesource.XYTileSource
+import org.osmdroid.util.BoundingBox
+import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polygon
+import org.osmdroid.views.overlay.Polyline as OsmPolyline
+import org.osmdroid.util.GeoPoint as OsmPoint
+
+/** CARTO basemaps over OpenStreetMap data: free, key-less, with light and dark styles that suit the app. */
+object Tiles {
+    private val hosts = arrayOf("a", "b", "c", "d")
+    private fun carto(name: String, style: String) = XYTileSource(
+        name, 1, 20, 512, "@2x.png",
+        hosts.map { "https://$it.basemaps.cartocdn.com/$style/" }.toTypedArray(),
+        "© OpenStreetMap contributors © CARTO",
+    )
+
+    val light: OnlineTileSourceBase = carto("CartoVoyager", "rastertiles/voyager")
+    val dark: OnlineTileSourceBase = carto("CartoDarkMatter", "dark_all")
+
+    private var configured = false
+    fun configure(context: Context) {
+        if (configured) return
+        Configuration.getInstance().apply {
+            userAgentValue = OpenServices.USER_AGENT
+            // Keep plenty of tiles so a route looked at before the trip still shows without data.
+            tileFileSystemCacheMaxBytes = 300L * 1024 * 1024
+            tileFileSystemCacheTrimBytes = 250L * 1024 * 1024
+            expirationOverrideDuration = 30L * 24 * 3600 * 1000
+            isDebugMode = false
+            osmdroidBasePath = context.filesDir
+            osmdroidTileCache = context.cacheDir.resolve("tiles")
+        }
+        configured = true
+    }
+}
+
+fun GeoPoint.osm() = OsmPoint(lat, lng)
+fun OsmPoint.nearly() = GeoPoint(latitude, longitude)
+
+/** One-off camera move; a new instance (new [key]) moves the camera again. */
+data class CameraMove(val point: GeoPoint, val zoom: Double? = null, val key: Long = System.nanoTime())
+
+/** What the map should show. Everything is optional. */
+data class MapContent(
+    val destination: GeoPoint? = null,
+    val radiusMeters: Double? = null,
+    val me: GeoPoint? = null,
+    val route: List<GeoPoint> = emptyList(),
+    /** Fit the camera to these points once (e.g. me + destination). */
+    val fit: List<GeoPoint> = emptyList(),
+    /** Change this value to make the map fit again. */
+    val fitKey: Any? = null,
+)
+
+private class Holder {
+    var circle: Polygon? = null
+    var routeLine: OsmPolyline? = null
+    var destMarker: Marker? = null
+    var meMarker: Marker? = null
+    var lastFitKey: Any? = Unit
+    var lastMoveKey: Long? = null
+    var lastDark: Boolean? = null
+}
+
+/**
+ * OpenStreetMap view for Compose.
+ *
+ * @param move a one-off camera move, e.g. to a search result.
+ * @param onCameraMoved called with the new centre after the user pans or zooms.
+ */
+@Composable
+fun OsmMap(
+    content: MapContent,
+    modifier: Modifier = Modifier,
+    interactive: Boolean = true,
+    initialCenter: GeoPoint = GeoPoint(7.8731, 80.7718),
+    initialZoom: Double = 8.0,
+    move: CameraMove? = null,
+    onCameraMoved: ((GeoPoint) -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val colors = Nearly.colors
+    val dark = colors.isDark
+    val holder = remember { Holder() }
+    val map = remember {
+        Tiles.configure(context)
+        MapView(context).apply {
+            setMultiTouchControls(true)
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+            isTilesScaledToDpi = false
+            setTileSource(if (dark) Tiles.dark else Tiles.light)
+            minZoomLevel = 3.0
+            maxZoomLevel = 19.0
+            controller.setZoom(initialZoom)
+            controller.setCenter(initialCenter.osm())
+            isVerticalMapRepetitionEnabled = false
+            setScrollableAreaLimitLatitude(MapView.getTileSystem().maxLatitude, MapView.getTileSystem().minLatitude, 0)
+        }
+    }
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_RESUME -> map.onResume()
+                Lifecycle.Event.ON_PAUSE -> map.onPause()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(obs)
+        onDispose {
+            lifecycle.removeObserver(obs)
+            map.onDetach()
+        }
+    }
+
+    DisposableEffect(onCameraMoved) {
+        val listener = object : MapListener {
+            override fun onScroll(event: ScrollEvent?): Boolean {
+                onCameraMoved?.invoke((map.mapCenter as OsmPoint).nearly()); return false
+            }
+            override fun onZoom(event: ZoomEvent?): Boolean {
+                onCameraMoved?.invoke((map.mapCenter as OsmPoint).nearly()); return false
+            }
+        }
+        map.addMapListener(listener)
+        onDispose { map.removeMapListener(listener) }
+    }
+
+    Box(modifier) {
+        AndroidView(
+            factory = { map },
+            update = { m ->
+                if (holder.lastDark != dark) {
+                    m.setTileSource(if (dark) Tiles.dark else Tiles.light)
+                    holder.lastDark = dark
+                }
+                m.setOnTouchListener(if (interactive) null else { _, _: MotionEvent -> true })
+                render(m, holder, content, colors.primary, colors.coral, dark)
+                if (move != null && move.key != holder.lastMoveKey) {
+                    holder.lastMoveKey = move.key
+                    m.controller.animateTo(move.point.osm(), move.zoom ?: m.zoomLevelDouble, 700L)
+                }
+                if (content.fitKey != holder.lastFitKey && content.fit.size >= 2) {
+                    holder.lastFitKey = content.fitKey
+                    m.post {
+                        val box = BoundingBox.fromGeoPointsSafe(content.fit.map { it.osm() })
+                        m.zoomToBoundingBox(box.increaseByScale(1.35f), true, 80)
+                    }
+                } else if (content.fitKey != holder.lastFitKey && content.fit.size == 1) {
+                    holder.lastFitKey = content.fitKey
+                    m.controller.animateTo(content.fit[0].osm(), 15.0, 600L)
+                }
+            },
+        )
+        Text(
+            "© OpenStreetMap © CARTO",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textMuted.copy(alpha = 0.8f),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+        )
+    }
+}
+
+private fun render(m: MapView, h: Holder, c: MapContent, primary: Color, coral: Color, dark: Boolean) {
+    // Route line under everything else.
+    if (c.route.size >= 2) {
+        val line = h.routeLine ?: OsmPolyline(m).also {
+            it.outlinePaint.apply {
+                strokeWidth = 12f
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+                isAntiAlias = true
+            }
+            it.infoWindow = null
+            m.overlays.add(0, it)
+            h.routeLine = it
+        }
+        line.outlinePaint.color = primary.copy(alpha = 0.85f).toArgb()
+        line.setPoints(c.route.map { it.osm() })
+    } else {
+        h.routeLine?.let { m.overlays.remove(it) }
+        h.routeLine = null
+    }
+
+    val dest = c.destination
+    val radius = c.radiusMeters
+    if (dest != null && radius != null) {
+        val circle = h.circle ?: Polygon(m).also {
+            it.infoWindow = null
+            m.overlays.add(it)
+            h.circle = it
+        }
+        circle.points = Polygon.pointsAsCircle(dest.osm(), radius)
+        circle.fillPaint.color = primary.copy(alpha = 0.14f).toArgb()
+        circle.outlinePaint.color = primary.copy(alpha = 0.7f).toArgb()
+        circle.outlinePaint.strokeWidth = 4f
+    } else {
+        h.circle?.let { m.overlays.remove(it) }
+        h.circle = null
+    }
+
+    if (dest != null) {
+        val marker = h.destMarker ?: Marker(m).also {
+            it.icon = dot(m.context, coral.toArgb(), 22, 5)
+            it.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            it.infoWindow = null
+            m.overlays.add(it)
+            h.destMarker = it
+        }
+        marker.position = dest.osm()
+    } else {
+        h.destMarker?.let { m.overlays.remove(it) }
+        h.destMarker = null
+    }
+
+    val me = c.me
+    if (me != null) {
+        val marker = h.meMarker ?: Marker(m).also {
+            it.icon = dot(m.context, primary.toArgb(), 18, 4, halo = true)
+            it.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            it.infoWindow = null
+            m.overlays.add(it)
+            h.meMarker = it
+        }
+        marker.position = me.osm()
+    } else {
+        h.meMarker?.let { m.overlays.remove(it) }
+        h.meMarker = null
+    }
+    m.invalidate()
+}
+
+/** Round marker: coloured dot with a white ring (and an optional soft halo for "you are here"). */
+private fun dot(context: Context, color: Int, sizeDp: Int, ringDp: Int, halo: Boolean = false): LayerDrawable {
+    val d = context.resources.displayMetrics.density
+    val size = (sizeDp * d).toInt()
+    val inner = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(color)
+        setStroke((ringDp * d).toInt(), AColor.WHITE)
+        setSize(size, size)
+    }
+    if (!halo) return LayerDrawable(arrayOf(inner))
+    val outerSize = (size * 2.2).toInt()
+    val outer = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(AColor.argb(60, AColor.red(color), AColor.green(color), AColor.blue(color)))
+        setSize(outerSize, outerSize)
+    }
+    val pad = (outerSize - size) / 2
+    return LayerDrawable(arrayOf(outer, inner)).apply { setLayerInset(1, pad, pad, pad, pad) }
+}
