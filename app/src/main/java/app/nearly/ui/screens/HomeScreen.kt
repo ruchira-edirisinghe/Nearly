@@ -30,6 +30,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.ChevronRight
+import app.nearly.data.ClockAlarm
+import app.nearly.clock.ClockMath
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
@@ -78,6 +82,8 @@ fun HomeScreen(
     onPlan: (Place?) -> Unit,
     onOpenTrip: () -> Unit,
     onSeeAllTrips: () -> Unit,
+    clockAlarms: List<ClockAlarm> = emptyList(),
+    onOpenAlarms: () -> Unit = {},
     onSaveFavorite: (Favorite) -> Unit = {},
     onDeleteFavorite: (Favorite) -> Unit = {},
 ) {
@@ -113,7 +119,9 @@ fun HomeScreen(
             Box(Modifier.reveal(2)) { UsualCard(usual) { onPlan(Place(usual.name, usual.point)) } }
         }
 
-        Box(Modifier.reveal(2)) { WeekStrip(today, history, zone) }
+        Box(Modifier.reveal(2)) { AlarmClockCard(clockAlarms, onOpenAlarms) }
+
+        Box(Modifier.reveal(3)) { WeekStrip(today, history, zone) }
 
         SectionTitle("Saved places", Modifier.reveal(3))
         if (favorites.isEmpty()) {
@@ -235,6 +243,38 @@ private fun UsualCard(s: Suggestion, onGo: () -> Unit) {
                 Spacer(Modifier.width(4.dp))
                 Icon(Icons.Rounded.ArrowForward, null, tint = Color.White, modifier = Modifier.size(16.dp))
             }
+        }
+    }
+}
+
+/** Alarm clock shortcut: the next time alarm, or an invitation to set one. */
+@Composable
+private fun AlarmClockCard(alarms: List<ClockAlarm>, onOpen: () -> Unit) {
+    val c = Nearly.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val is24 = remember { android.text.format.DateFormat.is24HourFormat(context) }
+    val now = LocalDateTime.now()
+    val next = ClockMath.soonest(alarms, now)
+    NearlyCard(Modifier.fillMaxWidth(), padding = 14.dp, onClick = onOpen) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Icons.Rounded.Alarm, c.amber)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Alarm clock", style = MaterialTheme.typography.labelMedium, color = c.amber)
+                if (next != null) {
+                    val (a, at) = next
+                    val (t, ap) = clockParts(at.hour, at.minute, is24)
+                    val day = if (at.toLocalDate() == now.toLocalDate()) "Today" else if (at.toLocalDate() == now.toLocalDate().plusDays(1)) "Tomorrow"
+                        else at.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                    Text("$day $t $ap".trim() + (a.label.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                        style = MaterialTheme.typography.titleSmall, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(ClockMath.ringsIn(now, at), style = MaterialTheme.typography.bodySmall, color = c.textMuted)
+                } else {
+                    Text("Set an alarm for a time", style = MaterialTheme.typography.titleSmall, color = c.text)
+                    Text("For mornings that don't start on a train", style = MaterialTheme.typography.bodySmall, color = c.textMuted)
+                }
+            }
+            Icon(Icons.Rounded.ChevronRight, null, tint = c.textMuted)
         }
     }
 }
