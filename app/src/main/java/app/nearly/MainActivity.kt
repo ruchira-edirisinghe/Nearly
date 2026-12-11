@@ -6,6 +6,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
+import app.nearly.tracking.LiveTrip
+import app.nearly.ui.motion.Motion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -77,19 +92,36 @@ class MainActivity : ComponentActivity() {
                 }
                 fun openPlan(place: Place?) { planFor = place; planOpen = true }
 
-                when {
-                    !data.settings.onboardingDone || permsOpen -> {
+                val screen = when {
+                    !data.settings.onboardingDone || permsOpen -> Screen.SETUP
+                    trip != null && liveOpen -> Screen.LIVE
+                    planOpen -> Screen.PLAN
+                    else -> Screen.TABS
+                }
+                // The live screen keeps showing the last trip while it animates away after the trip ends.
+                val lastTrip = remember { arrayOfNulls<LiveTrip>(1) }
+                if (trip != null) lastTrip[0] = trip
+
+                AnimatedContent(
+                    targetState = screen,
+                    modifier = Modifier.fillMaxSize().background(Nearly.colors.bg),
+                    transitionSpec = { screenTransition(initialState, targetState) },
+                    label = "screen",
+                ) { shown ->
+                when (shown) {
+                    Screen.SETUP -> {
                         BackHandler(enabled = permsOpen) { permsOpen = false }
                         PermissionsScreen(onDone = {
                             store.updateSettings { it.copy(onboardingDone = true) }
                             permsOpen = false
                         })
                     }
-                    trip != null && liveOpen -> {
+                    Screen.LIVE -> {
+                        val trip = trip ?: lastTrip[0] ?: return@AnimatedContent
                         BackHandler { liveOpen = false }
                         LiveTripScreen(
                             trip,
-                            onEnd = { TrackingService.send(this, TrackingService.ACTION_STOP) },
+                            onEnd = { TrackingService.send(this@MainActivity, TrackingService.ACTION_STOP) },
                             mapSlot = {
                                 val dest = trip.plan.destination.point
                                 // Follows you and the stop until you move the map yourself; Recenter turns it back on.
@@ -119,7 +151,7 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
-                    planOpen -> {
+                    Screen.PLAN -> {
                         BackHandler { planOpen = false }
                         key(planFor) { PlanScreen(
                             defaults = data.settings.defaults,
@@ -136,12 +168,17 @@ class MainActivity : ComponentActivity() {
                         ) { plan ->
                             planOpen = false
                             liveOpen = true
-                            TrackingService.startTrip(this, plan)
+                            TrackingService.startTrip(this@MainActivity, plan)
                         } }
                     }
-                    else -> Box(Modifier.fillMaxSize().background(Nearly.colors.bg)) {
+                    Screen.TABS -> Box(Modifier.fillMaxSize().background(Nearly.colors.bg)) {
                         val pad = PaddingValues(bottom = 110.dp)
-                        when (tab) {
+                        AnimatedContent(
+                            targetState = tab,
+                            transitionSpec = { tabTransition(initialState, targetState) },
+                            label = "tab",
+                        ) { shownTab ->
+                        when (shownTab) {
                             Tab.HOME -> HomeScreen(
                                 live = trip,
                                 favorites = data.favorites,
@@ -159,6 +196,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenPermissions = { permsOpen = true },
                             )
                         }
+                        }
                         if (tab != Tab.HOME) BackHandler { tab = Tab.HOME }
                         BottomBar(
                             current = tab,
@@ -167,6 +205,7 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     }
+                }
                 }
             }
         }
@@ -205,4 +244,35 @@ class MainActivity : ComponentActivity() {
             CoordParser.parse(full)?.let { incoming = Place(label(full), it) }
         }
     }
+}
+
+private enum class Screen { SETUP, TABS, PLAN, LIVE }
+
+/**
+ * Planner and live trip rise up over the tabs like sheets and sink back down when closed.
+ * Everything else fades through, with a slight zoom so it never feels like a hard cut.
+ */
+private fun screenTransition(from: Screen, to: Screen): ContentTransform {
+    val rise = tween<IntOffset>(Motion.LONG, easing = Motion.Arrive)
+    val sink = tween<IntOffset>(Motion.MEDIUM, easing = Motion.Leave)
+    val sheets = setOf(Screen.PLAN, Screen.LIVE)
+    return when {
+        to in sheets && from == Screen.TABS ->
+            (slideInVertically(rise) { it / 5 } + fadeIn(tween(Motion.MEDIUM)))
+                .togetherWith(scaleOut(tween(Motion.LONG), targetScale = 0.94f) + fadeOut(tween(Motion.LONG)))
+        from in sheets && to == Screen.TABS ->
+            (scaleIn(tween(Motion.LONG, easing = Motion.Arrive), initialScale = 0.94f) + fadeIn(tween(Motion.MEDIUM)))
+                .togetherWith(slideOutVertically(sink) { it / 5 } + fadeOut(tween(Motion.SHORT)))
+                .apply { targetContentZIndex = -1f }
+        else ->
+            (fadeIn(tween(Motion.MEDIUM, delayMillis = 90)) + scaleIn(tween(Motion.LONG, easing = Motion.Arrive), initialScale = 0.97f))
+                .togetherWith(fadeOut(tween(Motion.SHORT)))
+    }
+}
+
+/** Tabs slide a little in the direction you're moving along the bar. */
+private fun tabTransition(from: Tab, to: Tab): ContentTransform {
+    val dir = if (to.ordinal > from.ordinal) 1 else -1
+    return (slideInHorizontally(tween(Motion.MEDIUM, easing = Motion.Arrive)) { dir * it / 8 } + fadeIn(tween(Motion.MEDIUM, delayMillis = 40)))
+        .togetherWith(slideOutHorizontally(tween(Motion.SHORT, easing = Motion.Leave)) { -dir * it / 8 } + fadeOut(tween(Motion.SHORT)))
 }
