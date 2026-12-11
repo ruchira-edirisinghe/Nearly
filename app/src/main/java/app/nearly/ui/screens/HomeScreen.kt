@@ -1,5 +1,8 @@
 package app.nearly.ui.screens
 
+import app.nearly.ui.motion.RollingText
+import app.nearly.ui.motion.bouncyClick
+import app.nearly.ui.motion.reveal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,18 +89,18 @@ fun HomeScreen(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Column {
+        Column(Modifier.reveal(0)) {
             Text(greeting, style = MaterialTheme.typography.bodyMedium, color = Nearly.colors.textMuted)
             Text(if (live != null) "Rest easy, we're watching" else "Where to next?", style = MaterialTheme.typography.headlineMedium, color = Nearly.colors.text)
         }
 
-        HeroCard(live, onPlan = { onPlan(null) }, onOpenTrip = onOpenTrip)
+        Box(Modifier.reveal(1)) { HeroCard(live, onPlan = { onPlan(null) }, onOpenTrip = onOpenTrip) }
 
-        WeekStrip(today, history, zone)
+        Box(Modifier.reveal(2)) { WeekStrip(today, history, zone) }
 
-        SectionTitle("Saved places")
+        SectionTitle("Saved places", Modifier.reveal(3))
         if (favorites.isEmpty()) {
-            NearlyCard(Modifier.fillMaxWidth()) {
+            NearlyCard(Modifier.reveal(4).fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTile(Icons.Rounded.Star, Nearly.colors.amber)
                     Spacer(Modifier.width(12.dp))
@@ -108,11 +111,11 @@ fun HomeScreen(
                 }
             }
         } else {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyRow(Modifier.reveal(4), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(favorites, key = { it.id }) { f ->
                     val usual = history.filter { it.outcome == TripOutcome.ARRIVED && Geo.distance(it.destination, f.place.point) < 1500 }
                         .mapNotNull(StatsCalc::durationMinutes).sorted().let { it.getOrNull(it.size / 2) }
-                    NearlyCard(Modifier.width(170.dp), onClick = { onPlan(f.place) }) {
+                    NearlyCard(Modifier.animateItem().width(170.dp), onClick = { onPlan(f.place) }) {
                         IconTile(f.defaultMode.icon(), Nearly.colors.primary)
                         Spacer(Modifier.height(12.dp))
                         Text(f.place.name, style = MaterialTheme.typography.titleSmall, color = Nearly.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -125,14 +128,16 @@ fun HomeScreen(
             }
         }
 
-        SectionTitle("Recent trips", action = if (history.isNotEmpty()) "See all" else null, onAction = onSeeAllTrips)
+        SectionTitle("Recent trips", Modifier.reveal(5), action = if (history.isNotEmpty()) "See all" else null, onAction = onSeeAllTrips)
         if (recent.isEmpty()) {
-            NearlyCard(Modifier.fillMaxWidth()) {
+            NearlyCard(Modifier.reveal(6).fillMaxWidth()) {
                 Text("No trips yet", style = MaterialTheme.typography.titleSmall, color = Nearly.colors.text)
                 Text("Your trips, times and distances show up here.", style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted)
             }
         } else {
-            recent.forEach { r -> RecentRow(r, today, zone) { onPlan(Place(r.destinationName, r.destination)) } }
+            recent.forEachIndexed { i, r ->
+                Box(Modifier.reveal(6 + i)) { RecentRow(r, today, zone) { onPlan(Place(r.destinationName, r.destination)) } }
+            }
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -144,9 +149,9 @@ private fun HeroCard(live: LiveTrip?, onPlan: () -> Unit, onOpenTrip: () -> Unit
     Row(
         Modifier
             .fillMaxWidth()
+            .bouncyClick(pressed = 0.97f, onClick = if (live != null) onOpenTrip else onPlan)
             .clip(RoundedCornerShape(28.dp))
             .background(Brush.linearGradient(listOf(c.primary, Color(0xFF4E7BFF), c.violet)))
-            .clickable(onClick = if (live != null) onOpenTrip else onPlan)
             .padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -154,7 +159,7 @@ private fun HeroCard(live: LiveTrip?, onPlan: () -> Unit, onOpenTrip: () -> Unit
             if (live != null) {
                 Text("Waking you near", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
                 Text(live.plan.destination.name, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(Fmt.distance(live.snapshot.distanceM), style = MaterialTheme.typography.displaySmall, color = Color.White)
+                RollingText(Fmt.distance(live.snapshot.distanceM), style = MaterialTheme.typography.displaySmall, color = Color.White)
                 Text("ETA ${Fmt.duration(live.snapshot.etaSeconds)}", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
             } else {
                 Text("Sleep through the ride", style = MaterialTheme.typography.titleLarge, color = Color.White)
@@ -238,7 +243,7 @@ fun RecentRow(r: TripRecord, today: LocalDate, zone: ZoneId, onAgain: () -> Unit
                 )
             }
             Row(
-                Modifier.clip(RoundedCornerShape(12.dp)).background(Nearly.colors.surfaceHigh).clickable(onClick = onAgain)
+                Modifier.bouncyClick(pressed = 0.9f, onClick = onAgain).clip(RoundedCornerShape(12.dp)).background(Nearly.colors.surfaceHigh)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

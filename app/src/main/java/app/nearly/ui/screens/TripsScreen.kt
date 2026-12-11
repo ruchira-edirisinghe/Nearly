@@ -1,5 +1,8 @@
 package app.nearly.ui.screens
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.Box
+import app.nearly.ui.motion.reveal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,7 +91,9 @@ fun TripsScreen(
                 }
             }
         }
+        var shown = 0
         groups.forEach { (date, trips) ->
+            val headerIndex = shown++
             item(key = "h-$date") {
                 Text(
                     when (date) {
@@ -97,11 +102,16 @@ fun TripsScreen(
                         else -> date.format(dayFmt)
                     },
                     style = MaterialTheme.typography.labelLarge, color = Nearly.colors.textMuted,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.animateItem().reveal(minOf(headerIndex, 8)).padding(top = 8.dp),
                 )
             }
-            items(trips, key = { it.id }) { r ->
-                TripCard(r, onAgain = { onAgain(Place(r.destinationName, r.destination)) }, onDelete = { confirmDelete = r })
+            val first = shown
+            shown += trips.size
+            itemsIndexed(trips, key = { _, r -> r.id }) { i, r ->
+                // Deleting a trip slides the rest up instead of jumping.
+                Box(Modifier.animateItem().reveal(minOf(first + i, 8))) {
+                    TripCard(r, onAgain = { onAgain(Place(r.destinationName, r.destination)) }, onDelete = { confirmDelete = r })
+                }
             }
         }
     }

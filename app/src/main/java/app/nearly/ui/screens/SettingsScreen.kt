@@ -1,5 +1,7 @@
 package app.nearly.ui.screens
 
+import app.nearly.ui.motion.reveal
+import androidx.compose.foundation.layout.Box
 import android.app.Activity
 import android.content.Intent
 import android.media.RingtoneManager
@@ -102,7 +104,7 @@ fun SettingsScreen(
     ) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium, color = Nearly.colors.text)
 
-        NearlyCard(Modifier.fillMaxWidth()) {
+        NearlyCard(Modifier.reveal(1).fillMaxWidth()) {
             Text("Appearance", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
             Spacer(Modifier.height(12.dp))
             ChipRow(
@@ -114,11 +116,11 @@ fun SettingsScreen(
         }
 
         Text("New trips start with", style = MaterialTheme.typography.labelLarge, color = Nearly.colors.textMuted)
-        ModePicker(settings.defaultMode, { m -> onChange { it.copy(defaultMode = m) } })
-        WakeMeCard(settings.defaults) { a -> onChange { it.copy(defaults = a) } }
-        AlarmOptionsCard(settings.defaults) { a -> onChange { it.copy(defaults = a) } }
+        Box(Modifier.reveal(2)) { ModePicker(settings.defaultMode, { m -> onChange { it.copy(defaultMode = m) } }) }
+        Box(Modifier.reveal(3)) { WakeMeCard(settings.defaults) { a -> onChange { it.copy(defaults = a) } } }
+        Box(Modifier.reveal(4)) { AlarmOptionsCard(settings.defaults) { a -> onChange { it.copy(defaults = a) } } }
 
-        NearlyCard(Modifier.fillMaxWidth()) {
+        NearlyCard(Modifier.reveal(2).fillMaxWidth()) {
             Text("Alarm sound", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
             LinkRow(Icons.Rounded.MusicNote, Nearly.colors.violet, soundTitle, "Tap to change") {
                 picker.launch(
@@ -144,7 +146,7 @@ fun SettingsScreen(
             }
         }
 
-        NearlyCard(Modifier.fillMaxWidth()) {
+        NearlyCard(Modifier.reveal(3).fillMaxWidth()) {
             Text("Snooze", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -160,7 +162,7 @@ fun SettingsScreen(
             }
         }
 
-        NearlyCard(Modifier.fillMaxWidth()) {
+        NearlyCard(Modifier.reveal(4).fillMaxWidth()) {
             Text("Battery & reliability", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
             ToggleRow(
                 Icons.Rounded.BatterySaver, Nearly.colors.green, "Battery saver",
@@ -169,7 +171,7 @@ fun SettingsScreen(
             LinkRow(Icons.Rounded.Shield, Nearly.colors.primary, "Permissions check", "Make sure the alarm can always ring", onOpenPermissions)
         }
 
-        NearlyCard(Modifier.fillMaxWidth()) {
+        NearlyCard(Modifier.reveal(5).fillMaxWidth()) {
             Text("About", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
             Spacer(Modifier.height(6.dp))
             Text(

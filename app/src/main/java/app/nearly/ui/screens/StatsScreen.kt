@@ -1,5 +1,6 @@
 package app.nearly.ui.screens
 
+import app.nearly.ui.motion.reveal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,7 +72,7 @@ fun StatsScreen(history: List<TripRecord>, contentPadding: PaddingValues) {
         Text("Stats", style = MaterialTheme.typography.headlineMedium, color = c.text)
 
         // Headline number, in the kit's "24h 50m" style.
-        NearlyCard(Modifier.fillMaxWidth()) {
+        NearlyCard(Modifier.reveal(1).fillMaxWidth()) {
             Text("Time on the move", style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
             val h = (s.totalMinutes / 60).toInt()
             val m = (s.totalMinutes % 60).roundToInt()
@@ -87,16 +88,16 @@ fun StatsScreen(history: List<TripRecord>, contentPadding: PaddingValues) {
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.reveal(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             InfoTile(Icons.Rounded.Timeline, c.primary, "${s.trips}", "Trips", Modifier.weight(1f))
             InfoTile(Icons.Rounded.CheckCircle, c.green, if (s.trips == 0) "--" else "${(s.arrived * 100.0 / s.trips).roundToInt()}%", "Arrived", Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.reveal(3), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             InfoTile(Icons.Rounded.AlarmOn, c.coral, s.avgHeadsUpMinutes?.let { Fmt.duration(it * 60) } ?: "--", "Avg warning", Modifier.weight(1f))
             InfoTile(Icons.Rounded.Schedule, c.amber, s.longestMinutes?.let { Fmt.duration(it * 60) } ?: "--", "Longest", Modifier.weight(1f))
         }
 
-        NearlyCard(Modifier.fillMaxWidth()) {
+        NearlyCard(Modifier.reveal(4).fillMaxWidth()) {
             Text("Last 7 days", style = MaterialTheme.typography.titleMedium, color = c.text)
             Text("Minutes travelled per day", style = MaterialTheme.typography.bodySmall, color = c.textMuted)
             Spacer(Modifier.height(16.dp))
@@ -112,7 +113,7 @@ fun StatsScreen(history: List<TripRecord>, contentPadding: PaddingValues) {
             )
         }
 
-        NearlyCard(Modifier.fillMaxWidth()) {
+        NearlyCard(Modifier.reveal(5).fillMaxWidth()) {
             Text("How you travel", style = MaterialTheme.typography.titleMedium, color = c.text)
             Spacer(Modifier.height(14.dp))
             DonutChart(
@@ -122,7 +123,7 @@ fun StatsScreen(history: List<TripRecord>, contentPadding: PaddingValues) {
             )
         }
 
-        NearlyCard(Modifier.fillMaxWidth()) {
+        NearlyCard(Modifier.reveal(6).fillMaxWidth()) {
             Text("Your places", style = MaterialTheme.typography.titleMedium, color = c.text)
             Text("Typical time to get there", style = MaterialTheme.typography.bodySmall, color = c.textMuted)
             Spacer(Modifier.height(8.dp))
@@ -142,7 +143,7 @@ fun StatsScreen(history: List<TripRecord>, contentPadding: PaddingValues) {
             }
         }
 
-        NearlyCard(Modifier.fillMaxWidth(), color = c.primary.copy(alpha = 0.10f)) {
+        NearlyCard(Modifier.reveal(7).fillMaxWidth(), color = c.primary.copy(alpha = 0.10f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(Icons.Rounded.Route, c.primary)
                 Spacer(Modifier.width(12.dp))
