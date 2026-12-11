@@ -25,11 +25,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,14 +67,26 @@ fun TripsScreen(
     contentPadding: PaddingValues,
     onAgain: (Place) -> Unit,
     onDelete: (String) -> Unit,
+    onRestore: (TripRecord) -> Unit = {},
 ) {
     val zone = remember { ZoneId.systemDefault() }
     val today = LocalDate.now(zone)
     val done = history.filter { it.outcome != TripOutcome.IN_PROGRESS }
     val groups = done.groupBy { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }
     val dayFmt = remember { DateTimeFormatter.ofPattern("EEE d MMM") }
-    var confirmDelete by remember { mutableStateOf<TripRecord?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    // Deleting is instant; the snackbar's Undo puts the trip back.
+    fun delete(r: TripRecord) {
+        onDelete(r.id)
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val res = snackbar.showSnackbar("Deleted ${r.destinationName}", actionLabel = "Undo", duration = SnackbarDuration.Short)
+            if (res == SnackbarResult.ActionPerformed) onRestore(r)
+        }
+    }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         Modifier.fillMaxSize().background(Nearly.colors.bg).statusBarsPadding(),
         contentPadding = PaddingValues(
@@ -84,15 +101,6 @@ fun TripsScreen(
                 "${done.size} trips · ${Fmt.duration(done.sumOf { StatsCalc.durationMinutes(it) ?: 0.0 } * 60)} on the move",
                 style = MaterialTheme.typography.bodyMedium, color = Nearly.colors.textMuted,
             )
-        }
-        if (done.isEmpty()) {
-            item {
-                EmptyState(
-                    Art.TRIPS, "Nothing here yet",
-                    "Finished trips are listed here with their time, distance and when the alarm rang.",
-                    Modifier.reveal(1), height = 220.dp,
-                )
-            }
         }
         var shown = 0
         groups.forEach { (date, trips) ->
@@ -113,21 +121,24 @@ fun TripsScreen(
             itemsIndexed(trips, key = { _, r -> r.id }) { i, r ->
                 // Deleting a trip slides the rest up instead of jumping.
                 Box(Modifier.animateItem().reveal(minOf(first + i, 8))) {
-                    TripCard(r, onAgain = { onAgain(Place(r.destinationName, r.destination)) }, onDelete = { confirmDelete = r })
+                    TripCard(r, onAgain = { onAgain(Place(r.destinationName, r.destination)) }, onDelete = { delete(r) })
                 }
             }
         }
     }
 
-    confirmDelete?.let { r ->
-        AlertDialog(
-            onDismissRequest = { confirmDelete = null },
-            title = { Text("Delete this trip?") },
-            text = { Text("${r.destinationName} will be removed from your history and stats.") },
-            confirmButton = { TextButton(onClick = { onDelete(r.id); confirmDelete = null }) { Text("Delete", color = Nearly.colors.coral) } },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Keep") } },
-            containerColor = Nearly.colors.surface,
+    SnackbarHost(
+        snackbar,
+        Modifier.align(Alignment.BottomCenter).padding(bottom = contentPadding.calculateBottomPadding()),
+    ) { data ->
+        Snackbar(
+            data,
+            shape = RoundedCornerShape(16.dp),
+            containerColor = Nearly.colors.text,
+            contentColor = Nearly.colors.bg,
+            actionColor = Nearly.colors.primary,
         )
+    }
     }
 }
 
