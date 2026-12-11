@@ -170,4 +170,42 @@ class TripEngineTest {
         val engine = TripEngine(plan(mode = TravelMode.WALK).copy(routeDurationSeconds = null), 0)
         assertNull(engine.snapshot.etaSeconds)
     }
+
+    /** Simulates the service: fixes arrive at the interval the engine asks for, ticks every 10 s. */
+    private fun ridePolled(engine: TripEngine, minutes: Int, silentAfterMs: Long = Long.MAX_VALUE): List<Pair<Long, TripEvent>> {
+        val total = Geo.distance(fort, mirigama)
+        val out = mutableListOf<Pair<Long, TripEvent>>()
+        var t = 0L
+        var nextFix = 0L
+        while (t <= minutes * 60_000L) {
+            if (t >= nextFix && t < silentAfterMs) {
+                val p = Geo.interpolate(fort, mirigama, (12.5 * t / 1000.0 / total).coerceAtMost(1.0))
+                engine.onFix(Fix(p, 20.0, 12.5, t)).forEach { out += t to it }
+                nextFix = t + engine.policy().intervalMs
+            } else {
+                engine.onTick(t).forEach { out += t to it }
+            }
+            t += 10_000
+        }
+        return out
+    }
+
+    @Test
+    fun slowPollingFarAwayIsNotGpsLoss() {
+        val engine = TripEngine(plan(), 0, batterySaver = true)
+        val events = ridePolled(engine, minutes = 20)
+        assertEquals(120_000L, engine.policy().intervalMs)
+        assertTrue("false alerts: $events", events.none { it.second is TripEvent.GpsLost })
+    }
+
+    @Test
+    fun realGpsLossFarAwayIsStillNoticed() {
+        val engine = TripEngine(plan(), 0, batterySaver = true)
+        // Fixes stop after 5 minutes, about 40 km out.
+        val events = ridePolled(engine, minutes = 15, silentAfterMs = 5 * 60_000L)
+        val lostAt = events.firstOrNull { it.second is TripEvent.GpsLost }?.first
+        assertNotNull(lostAt)
+        // Last fix was at or before 5 min; with a 2 min poll the alert comes within ~4.5 min of it.
+        assertTrue("lost at $lostAt", lostAt!! <= 10 * 60_000L)
+    }
 }
