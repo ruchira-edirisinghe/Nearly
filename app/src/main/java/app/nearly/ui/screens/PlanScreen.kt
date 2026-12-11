@@ -233,6 +233,8 @@ fun PlanScreen(
                     initialZoom = if (initial != null) 15.0 else 8.0,
                     move = move,
                     onCameraMoved = { center = it },
+                    // Tapping (or long-pressing) a spot glides it under the pin.
+                    onTap = { tapped -> move = CameraMove(tapped) },
                 )
                 CenterPin(Modifier.align(Alignment.Center))
                 RoundIconButton(
