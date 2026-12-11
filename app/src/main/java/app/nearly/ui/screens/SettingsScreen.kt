@@ -174,7 +174,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(6.dp))
             Text(
                 "Nearly ${BuildConfig.VERSION_NAME}\n" +
-                    "Maps © OpenStreetMap contributors. Search by Photon (komoot), routes by OSRM on FOSSGIS servers. " +
+                    "Maps © OpenStreetMap contributors, railways © OpenRailwayMap. Search by Photon (komoot), routes by OSRM on FOSSGIS servers. " +
                     "Font: Plus Jakarta Sans (SIL Open Font License).\n" +
                     "Your trips stay on this phone.",
                 style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted,

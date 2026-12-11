@@ -227,6 +227,7 @@ fun PlanScreen(
                         radiusMeters = if (alarm.trigger == TriggerKind.DISTANCE) alarm.radiusMeters.toDouble() else null,
                         me = me,
                         route = Estimates.profileFor(mode)?.let { routes[it]?.points }.orEmpty(),
+                        railways = mode == TravelMode.TRAIN,
                     ),
                     modifier = Modifier.fillMaxSize(),
                     initialCenter = initial?.point ?: GeoPoint(7.8731, 80.7718),

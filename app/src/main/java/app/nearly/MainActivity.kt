@@ -36,6 +36,7 @@ import androidx.lifecycle.lifecycleScope
 import app.nearly.net.OpenServices
 import kotlinx.coroutines.launch
 import app.nearly.data.Favorite
+import app.nearly.data.TravelMode
 import app.nearly.data.Place
 import app.nearly.engine.CoordParser
 import app.nearly.engine.Geo
@@ -101,6 +102,7 @@ class MainActivity : ComponentActivity() {
                                             me = trip.position,
                                             fit = listOfNotNull(trip.position, dest),
                                             follow = following,
+                                            railways = trip.plan.mode == TravelMode.TRAIN,
                                         ),
                                         modifier = Modifier.fillMaxSize(),
                                         initialCenter = dest,
