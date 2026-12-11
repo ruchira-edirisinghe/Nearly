@@ -70,69 +70,72 @@ fun PlaceEditorSheet(
     onSave: (Favorite) -> Unit,
     onDelete: (Favorite) -> Unit,
 ) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Nearly.colors.bg,
+    ) { PlaceEditor(fav, onSave, onDelete) }
+}
+
+/** The editor itself, separate from the sheet so it can be previewed and rendered on its own. */
+@Composable
+fun PlaceEditor(fav: Favorite, onSave: (Favorite) -> Unit, onDelete: (Favorite) -> Unit) {
     val c = Nearly.colors
     var name by remember { mutableStateOf(fav.place.name) }
     var emoji by remember { mutableStateOf(fav.emoji) }
     var mode by remember { mutableStateOf(fav.defaultMode) }
     var radius by remember { mutableIntStateOf(fav.radiusMeters) }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = c.bg,
+    Column(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PlaceBadge(fav.copy(emoji = emoji, defaultMode = mode), size = 52.dp)
-                Column(Modifier.padding(start = 14.dp).weight(1f)) {
-                    Text("Saved place", style = MaterialTheme.typography.labelLarge, color = c.textMuted)
-                    Text(
-                        name.ifBlank { fav.place.name }, style = MaterialTheme.typography.titleLarge, color = c.text,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            NearlyField(name, { name = it.take(40) }, "Name", isError = name.isBlank())
-
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PlaceEmoji.forEach { e ->
-                    val on = e == emoji
-                    Box(
-                        Modifier.size(46.dp)
-                            .bouncyClick(pressed = 0.88f) { emoji = e }
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (on) c.primary.copy(alpha = 0.16f) else c.surface)
-                            .border(2.dp, if (on) c.primary else Color.Transparent, RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) { Text(e, fontSize = 22.sp) }
-                }
-            }
-
-            ModePicker(mode, { mode = it })
-
-            app.nearly.ui.components.NearlyCard(Modifier.fillMaxWidth()) {
-                Text("Wake me", style = MaterialTheme.typography.titleMedium, color = c.text)
-                Spacer(Modifier.height(10.dp))
-                BigValue(Fmt.distance(radius.toDouble()), "before I arrive")
-                NearlySlider(radius.toFloat(), 300f..10_000f) { radius = (it / 100).roundToInt() * 100 }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PrimaryButton(
-                    "Delete", onClick = { onDelete(fav) }, icon = Icons.Rounded.DeleteOutline,
-                    color = c.coral, modifier = Modifier.weight(1f),
-                )
-                PrimaryButton(
-                    "Save", enabled = name.isNotBlank(), icon = Icons.Rounded.Check, modifier = Modifier.weight(1.4f),
-                    onClick = {
-                        onSave(fav.copy(place = fav.place.copy(name = name.trim()), emoji = emoji, defaultMode = mode, radiusMeters = radius))
-                    },
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PlaceBadge(fav.copy(emoji = emoji, defaultMode = mode), size = 52.dp)
+            Column(Modifier.padding(start = 14.dp).weight(1f)) {
+                Text("Saved place", style = MaterialTheme.typography.labelLarge, color = c.textMuted)
+                Text(
+                    name.ifBlank { fav.place.name }, style = MaterialTheme.typography.titleLarge, color = c.text,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+
+        NearlyField(name, { name = it.take(40) }, "Name", isError = name.isBlank())
+
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlaceEmoji.forEach { e ->
+                val on = e == emoji
+                Box(
+                    Modifier.size(46.dp)
+                        .bouncyClick(pressed = 0.88f) { emoji = e }
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (on) c.primary.copy(alpha = 0.16f) else c.surface)
+                        .border(2.dp, if (on) c.primary else Color.Transparent, RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { Text(e, fontSize = 22.sp) }
+            }
+        }
+
+        ModePicker(mode, { mode = it })
+
+        app.nearly.ui.components.NearlyCard(Modifier.fillMaxWidth()) {
+            Text("Wake me", style = MaterialTheme.typography.titleMedium, color = c.text)
+            Spacer(Modifier.height(10.dp))
+            BigValue(Fmt.distance(radius.toDouble()), "before I arrive")
+            NearlySlider(radius.toFloat(), 300f..10_000f) { radius = (it / 100).roundToInt() * 100 }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PrimaryButton(
+                "Delete", onClick = { onDelete(fav) }, icon = Icons.Rounded.DeleteOutline,
+                color = c.coral, modifier = Modifier.weight(1f),
+            )
+            PrimaryButton(
+                "Save", enabled = name.isNotBlank(), icon = Icons.Rounded.Check, modifier = Modifier.weight(1.4f),
+                onClick = {
+                    onSave(fav.copy(place = fav.place.copy(name = name.trim()), emoji = emoji, defaultMode = mode, radiusMeters = radius))
+                },
+            )
         }
     }
 }
