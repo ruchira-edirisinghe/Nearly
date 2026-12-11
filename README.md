@@ -65,6 +65,12 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
 
 <table>
   <tr>
+    <td align="center"><img src="docs/screenshots/10-plan-light.png" width="200"><br><sub><b>Plan</b>, pin your stop on the map</sub></td>
+    <td align="center"><img src="docs/screenshots/09-live-map-light.png" width="200"><br><sub><b>Live map</b>, you, your stop and the line</sub></td>
+    <td align="center"><img src="docs/screenshots/09-live-map-dark.png" width="200"><br><sub><b>Night map</b>, easy on sleepy eyes</sub></td>
+    <td align="center"><img src="docs/screenshots/10-plan-dark.png" width="200"><br><sub><b>Plan</b> at night</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/screenshots/01-home-dark.png" width="200"><br><sub><b>Home</b>, saved places and recent trips</sub></td>
     <td align="center"><img src="docs/screenshots/03-live-trip-dark.png" width="200"><br><sub><b>Live trip</b>, distance, ETA and speed</sub></td>
     <td align="center"><img src="docs/screenshots/04-alarm-dark.png" width="200"><br><sub><b>Alarm</b>, swipe up when you're awake</sub></td>
@@ -103,7 +109,8 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
 </td><td width="50%" valign="top">
 
 ### 🗺️ Maps without a bill
-- OpenStreetMap with matching **light and dark** map styles
+- Free **OpenStreetMap** maps with detailed coverage across Sri Lanka, plus a navy **night map**
+- **Railway lines and stations** drawn on the map for train trips
 - Place search with railway stations highlighted
 - Tap or long-press anywhere to move the pin
 - Paste coordinates in almost any format, or a map link
@@ -220,6 +227,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ```sh
 ./gradlew :app:testDebugUnitTest --tests "app.nearly.ui.ScreenRenders"
+./gradlew :app:testDebugUnitTest --tests "app.nearly.ui.MapRenders"   # needs internet for map tiles
 ```
 
 **Signed release builds.** Put a `keystore.properties` in the project root (it's git-ignored) and run `./gradlew :app:assembleRelease`:
@@ -239,7 +247,7 @@ keyPassword=...
 | Language | Kotlin 2.2, JDK 17 |
 | UI | Jetpack Compose, Material 3, Plus Jakarta Sans |
 | Location | Fused Location Provider in a foreground service |
-| Maps | osmdroid with CARTO Voyager and Dark Matter tiles |
+| Maps | osmdroid with OpenStreetMap tiles, a night colour filter, and OpenRailwayMap for trains |
 | Search | Photon (komoot), geocoding from OpenStreetMap data |
 | Routes | OSRM on the FOSSGIS servers (car, bike, foot) |
 | Widget | Jetpack Glance, plus a Quick Settings tile |
@@ -276,7 +284,8 @@ Found something odd? [Open an issue](https://github.com/ruchira-edirisinghe/Near
 
 ## 🙏 Credits
 
-- Maps © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, map styles © [CARTO](https://carto.com/attributions)
+- Maps © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles from the [OpenStreetMap Foundation](https://operations.osmfoundation.org/policies/tiles/)
+- Railway layer © [OpenRailwayMap](https://www.openrailwaymap.org) contributors
 - Search by [Photon](https://photon.komoot.io) from komoot
 - Routes by [OSRM](https://project-osrm.org) on [FOSSGIS](https://routing.openstreetmap.de) servers
 - Map view by [osmdroid](https://github.com/osmdroid/osmdroid)
