@@ -73,6 +73,8 @@ import java.util.UUID
 class MainActivity : ComponentActivity() {
     /** A place handed to us by another app ("Share" / "Open with" from a map). */
     private var incoming by mutableStateOf<Place?>(null)
+    /** The widget's "+" asks for a fresh planner. */
+    private var newTrip by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The system splash shows the icon on the night sky; the Compose preloader takes it from there.
@@ -100,6 +102,9 @@ class MainActivity : ComponentActivity() {
                     incoming?.let { planFor = it; planOpen = true; incoming = null }
                 }
                 fun openPlan(place: Place?) { planFor = place; planOpen = true }
+                LaunchedEffect(newTrip) {
+                    if (newTrip) { if (trip == null) openPlan(null) else liveOpen = true; newTrip = false }
+                }
 
                 val screen = when {
                     !data.settings.onboardingDone || permsOpen -> Screen.SETUP
@@ -241,6 +246,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         intent ?: return
+        if (intent.action == ACTION_NEW_TRIP) {
+            newTrip = true
+            return
+        }
         if (intent.action == Notifications.ACTION_SHARE_ETA) {
             ActiveTrip.state.value?.let { shareEta(this, it) }
             return
@@ -261,6 +270,10 @@ class MainActivity : ComponentActivity() {
             val full = OpenServices.expandLink(link) ?: return@launch
             CoordParser.parse(full)?.let { incoming = Place(label(full), it) }
         }
+    }
+
+    companion object {
+        const val ACTION_NEW_TRIP = "app.nearly.NEW_TRIP"
     }
 }
 
