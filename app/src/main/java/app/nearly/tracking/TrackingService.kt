@@ -11,6 +11,7 @@ import android.location.Location
 import android.os.Build
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
@@ -25,6 +26,7 @@ import app.nearly.data.TripRecord
 import app.nearly.engine.Fix
 import app.nearly.engine.Geo
 import app.nearly.engine.LocationPolicy
+import app.nearly.engine.TripClock
 import app.nearly.engine.TripEngine
 import app.nearly.engine.TripEvent
 import app.nearly.widget.NearlyWidget
@@ -108,7 +110,9 @@ class TrackingService : LifecycleService() {
         }
 
         val settings = data.settings
-        engine = TripEngine(plan, record.startedAt, settings.batterySaver, settings.snoozeMeters)
+        // The engine runs on the monotonic clock; map the trip's wall-clock start onto it.
+        val startElapsed = TripClock.elapsedAt(record.startedAt, System.currentTimeMillis(), SystemClock.elapsedRealtime())
+        engine = TripEngine(plan, startElapsed, settings.batterySaver, settings.snoozeMeters)
         live = LiveTrip(plan, record.id, record.startedAt, boundaryMeters = plan.alarm.radiusMeters.toDouble())
         publish()
 
@@ -130,7 +134,7 @@ class TrackingService : LifecycleService() {
             while (isActive) {
                 delay(TICK_MS)
                 val e = engine ?: break
-                handle(e.onTick(System.currentTimeMillis()))
+                handle(e.onTick(SystemClock.elapsedRealtime()))
                 publish()
                 applyPolicy(e.policy())
             }
@@ -143,7 +147,7 @@ class TrackingService : LifecycleService() {
             point = GeoPoint(loc.latitude, loc.longitude),
             accuracyM = if (loc.hasAccuracy()) loc.accuracy.toDouble() else 100.0,
             speedMps = if (loc.hasSpeed()) loc.speed.toDouble() else null,
-            timeMs = loc.time.takeIf { it > 0 } ?: System.currentTimeMillis(),
+            timeMs = TripClock.fixTimeMs(loc.elapsedRealtimeNanos, SystemClock.elapsedRealtime()),
         )
         live = live?.copy(position = fix.point)
         handle(e.onFix(fix))
@@ -183,7 +187,7 @@ class TrackingService : LifecycleService() {
         val e = engine ?: return
         player.stop()
         nm.cancel(Notifications.ID_ALARM)
-        e.snooze(System.currentTimeMillis())
+        e.snooze(SystemClock.elapsedRealtime())
         live = live?.copy(ringing = false, snapshot = e.snapshot)
         publish()
         applyPolicy(e.policy())
