@@ -46,4 +46,19 @@ object Fmt {
     }
 
     fun speedKmh(mps: Double): String = "${(mps * 3.6).roundToInt()} km/h"
+
+    /** Distance as it should be read aloud: "800 metres", "2.5 kilometres", "12 kilometres". */
+    fun spokenDistance(meters: Double?): String? = when {
+        meters == null -> null
+        meters < 1000 -> "${maxOf(50, (meters / 50).roundToInt() * 50)} metres"
+        meters < 10_000 -> {
+            val km = (meters / 100).roundToInt() / 10.0
+            if (km == km.toInt().toDouble()) "${km.toInt()} kilometres" else "$km kilometres"
+        }
+        else -> "${(meters / 1000).roundToInt()} kilometres"
+    }
+
+    /** What the alarm says out loud, e.g. "Wake up. Fort Station is 1.5 kilometres away." */
+    fun announcement(place: String, meters: Double?): String =
+        spokenDistance(meters)?.let { "Wake up. $place is $it away." } ?: "Wake up. You're almost at $place."
 }
