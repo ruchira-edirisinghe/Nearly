@@ -1,5 +1,7 @@
 package app.nearly.ui.screens
 
+import app.nearly.ui.components.Art
+import app.nearly.ui.components.EmptyState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Box
 import app.nearly.ui.motion.reveal
@@ -85,10 +87,11 @@ fun TripsScreen(
         }
         if (done.isEmpty()) {
             item {
-                NearlyCard(Modifier.fillMaxWidth()) {
-                    Text("Nothing here yet", style = MaterialTheme.typography.titleSmall, color = Nearly.colors.text)
-                    Text("Finished trips are listed with their time, distance and when the alarm rang.", style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted)
-                }
+                EmptyState(
+                    Art.TRIPS, "Nothing here yet",
+                    "Finished trips are listed here with their time, distance and when the alarm rang.",
+                    Modifier.reveal(1), height = 220.dp,
+                )
             }
         }
         var shown = 0
