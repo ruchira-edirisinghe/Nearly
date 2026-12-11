@@ -1,5 +1,12 @@
 package app.nearly.ui.screens
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import app.nearly.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -121,6 +128,13 @@ fun PlanScreen(
     val routes = remember { mutableStateMapOf<OpenServices.Profile, OpenServices.Route?>() }
     var routesFor by remember { mutableStateOf<GeoPoint?>(null) }
     var routesLoading by remember { mutableStateOf(false) }
+    // The pin lifts while the map is moving and drops back once it settles.
+    var mapMoving by remember { mutableStateOf(true) }
+    LaunchedEffect(center) {
+        mapMoving = true
+        delay(260)
+        mapMoving = false
+    }
 
     // Where am I? Centre the map on me unless a destination was handed in.
     LaunchedEffect(Unit) {
@@ -237,7 +251,7 @@ fun PlanScreen(
                     // Tapping (or long-pressing) a spot glides it under the pin.
                     onTap = { tapped -> move = CameraMove(tapped) },
                 )
-                CenterPin(Modifier.align(Alignment.Center))
+                CenterPin(lifted = mapMoving, modifier = Modifier.align(Alignment.Center))
                 RoundIconButton(
                     Icons.Rounded.MyLocation, "My location",
                     Modifier.align(Alignment.BottomEnd).padding(16.dp),
@@ -363,8 +377,24 @@ private fun StatPill(label: String, value: String, modifier: Modifier = Modifier
 
 /** Pin fixed in the middle of the map; the map moves under it. */
 @Composable
-private fun CenterPin(modifier: Modifier = Modifier) {
-    Box(modifier.offset(y = (-22).dp), contentAlignment = Alignment.TopCenter) {
+private fun CenterPin(lifted: Boolean, modifier: Modifier = Modifier) {
+    val lift by animateDpAsState(
+        if (lifted) (-14).dp else 0.dp,
+        if (lifted) tween(Motion.SHORT, easing = Motion.Move) else spring(dampingRatio = 0.38f, stiffness = Spring.StiffnessMediumLow),
+        label = "pinLift",
+    )
+    val shadowScale by animateFloatAsState(if (lifted) 0.6f else 1f, tween(Motion.MEDIUM), label = "pinShadow")
+    Box(modifier, contentAlignment = Alignment.Center) {
+        // Soft shadow on the ground under the pin's tip; it shrinks as the pin rises.
+        Box(
+            Modifier
+                .size(width = 18.dp, height = 7.dp)
+                .graphicsLayer { scaleX = shadowScale; scaleY = shadowScale; alpha = 0.25f + 0.25f * shadowScale }
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.45f)),
+        )
+    }
+    Box(modifier.offset(y = (-22).dp + lift), contentAlignment = Alignment.TopCenter) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 Modifier.size(36.dp).shadow(8.dp, CircleShape).clip(CircleShape).background(Nearly.colors.coral),
