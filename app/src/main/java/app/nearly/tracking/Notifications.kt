@@ -71,21 +71,39 @@ object Notifications {
             add("rings at ${Fmt.distance(live.boundaryMeters)}")
             if (s.gpsLost) add("GPS weak, estimating")
         }
+        val minutesIn = ((System.currentTimeMillis() - live.startedAt) / 60_000).coerceAtLeast(0)
         return NotificationCompat.Builder(context, CH_TRIP)
             .setSmallIcon(R.drawable.ic_stat_nearly)
             .setColor(BLUE)
+            .setColorized(false)
+            // Plain title and text stay for the lock screen, watches and screen readers.
             .setContentTitle(title)
             .setContentText(parts.joinToString(" · "))
-            .setProgress(1000, (s.progress * 1000).toInt(), s.distanceM == null)
+            .setSubText("${live.plan.mode.label} · ${Fmt.duration(minutesIn * 60.0)} in")
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(TripViews.small(context, live))
+            .setCustomBigContentView(TripViews.big(context, live))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
+            .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openApp(context))
-            .addAction(0, "End trip", serviceAction(context, TrackingService.ACTION_STOP, 10))
+            .addAction(R.drawable.ic_stat_nearly, "Share ETA", shareEta(context))
+            .addAction(R.drawable.ic_stat_nearly, "End trip", serviceAction(context, TrackingService.ACTION_STOP, 10))
             .build()
     }
+
+    /** Opens the app straight into the share sheet with the live ETA. */
+    private fun shareEta(context: Context): PendingIntent = PendingIntent.getActivity(
+        context, 13,
+        Intent(context, MainActivity::class.java).setAction(ACTION_SHARE_ETA).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    const val ACTION_SHARE_ETA = "app.nearly.SHARE_ETA"
 
     fun alarm(context: Context, live: LiveTrip): Notification {
         val fullScreen = PendingIntent.getActivity(

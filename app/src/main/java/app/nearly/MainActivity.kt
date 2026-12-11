@@ -59,6 +59,8 @@ import app.nearly.engine.CoordParser
 import app.nearly.engine.Geo
 import app.nearly.tracking.ActiveTrip
 import app.nearly.tracking.TrackingService
+import app.nearly.tracking.Notifications
+import app.nearly.ui.screens.shareEta
 import app.nearly.ui.map.MapContent
 import app.nearly.ui.map.OsmMap
 import app.nearly.ui.screens.LiveTripScreen
@@ -239,6 +241,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         intent ?: return
+        if (intent.action == Notifications.ACTION_SHARE_ETA) {
+            ActiveTrip.state.value?.let { shareEta(this, it) }
+            return
+        }
         val text = when (intent.action) {
             Intent.ACTION_VIEW -> intent.dataString
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
