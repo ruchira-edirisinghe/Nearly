@@ -123,8 +123,10 @@ fun PlanScreen(
     var place by remember { mutableStateOf(initial) }
     var picked by remember { mutableStateOf(initial) }
     var resolving by remember { mutableStateOf(false) }
-    var mode by remember { mutableStateOf(favorites.firstOrNull { it.place.point == initial?.point }?.defaultMode ?: defaultMode) }
-    var alarm by remember { mutableStateOf(favorites.firstOrNull { it.place.point == initial?.point }?.let { defaults.copy(radiusMeters = it.radiusMeters) } ?: defaults) }
+    // Matched by distance, not equality: a place opened from a shortcut or link comes back slightly rounded.
+    val initialFav = remember { initial?.let { p -> favorites.firstOrNull { Geo.distance(it.place.point, p.point) < 30 } } }
+    var mode by remember { mutableStateOf(initialFav?.defaultMode ?: defaultMode) }
+    var alarm by remember { mutableStateOf(initialFav?.let { defaults.copy(radiusMeters = it.radiusMeters) } ?: defaults) }
     val routes = remember { mutableStateMapOf<OpenServices.Profile, OpenServices.Route?>() }
     var routesFor by remember { mutableStateOf<GeoPoint?>(null) }
     var routesLoading by remember { mutableStateOf(false) }
