@@ -29,4 +29,18 @@ class PolylineTest {
         assertEquals(p5[0].lat / 10, p6[0].lat, 1e-9)
         assertEquals(p5[0].lng / 10, p6[0].lng, 1e-9)
     }
+
+    @Test
+    fun truncatedInputKeepsTheCompletePoints() {
+        // Cut in the middle of the third point: the first two must survive instead of throwing.
+        val pts = Polyline.decode(sample.dropLast(3))
+        assertEquals(2, pts.size)
+        assertEquals(40.7, pts[1].lat, 1e-9); assertEquals(-120.95, pts[1].lng, 1e-9)
+    }
+
+    @Test
+    fun danglingContinuationByteIsIgnored() {
+        // A trailing character with the continuation bit set and nothing after it.
+        assertEquals(3, Polyline.decode(sample + "_").size)
+    }
 }
