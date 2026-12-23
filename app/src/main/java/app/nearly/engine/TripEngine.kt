@@ -14,6 +14,8 @@ data class Fix(
     /** Speed reported by the GPS chip, if any. */
     val speedMps: Double?,
     val timeMs: Long,
+    /** Read straight from the GPS chip, not through Play services. */
+    val direct: Boolean = false,
 )
 
 /** How the tracking service should ask for the next location updates. */
@@ -93,6 +95,8 @@ class TripEngine(
     /** A fix that was too far away to believe, kept to see whether the next ones carry on from it. */
     private var doubted: Fix? = null
     private var doubts = 0
+    /** True after an unlikely jump, until the next positions settle whether it was real. */
+    val doubting get() = doubts > 0
 
     /** Feed a new location. Returns the events it caused, in order. */
     fun onFix(fix: Fix): List<TripEvent> {
@@ -110,7 +114,7 @@ class TripEngine(
             val hop = Geo.distance(prev.point, fix.point)
             val dt = (fix.timeMs - prev.timeMs) / 1000.0
             if (hop > max(15.0, min(prev.accuracyM, fix.accuracyM) * 0.5)) travelled += hop
-            val derived = if (dt > 0) hop / dt else 0.0
+            val derived = if (dt > 0) min(hop / dt, topSpeedMps) else 0.0
             val instant = fix.speedMps?.takeIf { it >= 0 } ?: derived
             smoothedSpeed = if (smoothedSpeed == 0.0) instant else smoothedSpeed * 0.6 + instant * 0.4
         } else {
@@ -222,8 +226,10 @@ class TripEngine(
         // fixes keep moving on from it, we really are faster: a 300 km/h train, or a bus on a "walk".
         val first = doubted?.takeIf { it.timeMs < fix.timeMs }
         val since = first?.let { speedBetween(it, fix) }
-        if (since != null && since >= topSpeedMps / 2 && since <= FASTEST_VEHICLE_MPS) {
-            topSpeedMps = max(topSpeedMps, min(since * 1.5, FASTEST_VEHICLE_MPS))
+        // Two readings from the GPS chip that agree are proof enough: what came before was out of date.
+        val movesOn = since != null && since >= topSpeedMps / 2
+        if (since != null && since <= FASTEST_VEHICLE_MPS && (movesOn || (fix.direct && first.direct))) {
+            if (movesOn) topSpeedMps = max(topSpeedMps, min(since * 1.5, FASTEST_VEHICLE_MPS))
             doubted = null
             doubts = 0
             return true
