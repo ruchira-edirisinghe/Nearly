@@ -28,6 +28,7 @@ Nearly keeps these in its private storage:
 - your trip history: the destination, start and end times, distance, top speed and when the alarm rang
 - the trip that is running now, including where you planned it from
 - alarm clocks and app settings
+- the name you ask to be called by, if you give one. It is only used to greet you in the app, and you can change or clear it in Settings
 - map images you have already looked at, so the map loads faster
 
 ## What is sent, and to whom
