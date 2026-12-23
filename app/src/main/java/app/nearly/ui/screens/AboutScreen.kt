@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Gavel
@@ -62,6 +63,8 @@ object AboutInfo {
     const val AUTHOR = "Ruchira Edirisinghe"
     const val PORTFOLIO = "https://ruchiraedirisinghe.vercel.app"
     const val REPO = "https://github.com/ruchira-edirisinghe/Nearly"
+    const val PRIVACY = "$REPO/blob/main/PRIVACY.md"
+    const val TERMS = "$REPO/blob/main/TERMS.md"
     const val FIRST_YEAR = 2026
 
     /** "© 2026 Ruchira Edirisinghe", or "© 2026–2027 …" in later years. */
@@ -151,7 +154,8 @@ fun AboutScreen(onBack: () -> Unit) {
             LinkLine(Icons.Rounded.Code, c.green, "Source code", "github.com/ruchira-edirisinghe/Nearly") { openUrl(context, AboutInfo.REPO) }
             LinkLine(Icons.Rounded.BugReport, c.amber, "Report a problem", "Open an issue on GitHub") { openUrl(context, AboutInfo.REPO + "/issues") }
             LinkLine(Icons.Rounded.Gavel, c.violet, "MIT License", "Free to use, change and share with the notice") { openUrl(context, AboutInfo.REPO + "/blob/main/LICENSE") }
-            LinkLine(Icons.Rounded.Lock, c.cyan, "Private by design", "No account, no ads, no analytics. Your trips stay on this phone.", null)
+            LinkLine(Icons.Rounded.Lock, c.cyan, "Privacy policy", "No account, no ads, no analytics. Your trips stay on this phone.") { openUrl(context, AboutInfo.PRIVACY) }
+            LinkLine(Icons.Rounded.Description, c.primary, "Terms of use", "Good to know before you rely on an alarm") { openUrl(context, AboutInfo.TERMS) }
         }
 
         // Credits
