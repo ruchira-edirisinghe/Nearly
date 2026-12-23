@@ -67,6 +67,7 @@ import app.nearly.ui.map.MapContent
 import app.nearly.ui.map.OsmMap
 import app.nearly.ui.screens.LiveTripScreen
 import app.nearly.ui.screens.Perms
+import app.nearly.ui.screens.OnboardingScreen
 import app.nearly.ui.screens.PermissionsScreen
 import app.nearly.ui.screens.PlanScreen
 import app.nearly.ui.theme.NearlyTheme
@@ -103,7 +104,8 @@ class MainActivity : ComponentActivity() {
             val live by ActiveTrip.state.collectAsStateWithLifecycle()
             var preloading by rememberSaveable { mutableStateOf(coldStart) }
             // Status bar icons follow the theme picked in Nearly, which can differ from the phone's.
-            val dark = isDark(data.settings.theme)
+            // The welcome is always at night.
+            val dark = isDark(data.settings.theme) || !data.settings.onboardingDone
             LaunchedEffect(dark) {
                 enableEdgeToEdge(
                     SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
@@ -132,7 +134,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val screen = when {
-                    !data.settings.onboardingDone || permsOpen -> Screen.SETUP
+                    !data.settings.onboardingDone -> Screen.WELCOME
+                    permsOpen -> Screen.SETUP
                     aboutOpen -> Screen.ABOUT
                     alarmsOpen -> Screen.ALARMS
                     trip != null && liveOpen -> Screen.LIVE
@@ -150,12 +153,15 @@ class MainActivity : ComponentActivity() {
                     label = "screen",
                 ) { shown ->
                 when (shown) {
+                    Screen.WELCOME -> OnboardingScreen(
+                        settings = data.settings,
+                        started = !preloading,
+                        onChange = { f -> store.updateSettings(f) },
+                        onDone = { store.updateSettings { it.copy(onboardingDone = true) } },
+                    )
                     Screen.SETUP -> {
-                        BackHandler(enabled = permsOpen) { permsOpen = false }
-                        PermissionsScreen(onDone = {
-                            store.updateSettings { it.copy(onboardingDone = true) }
-                            permsOpen = false
-                        })
+                        BackHandler { permsOpen = false }
+                        PermissionsScreen(onDone = { permsOpen = false })
                     }
                     Screen.LIVE -> {
                         val trip = trip ?: lastTrip[0] ?: return@AnimatedContent
@@ -349,7 +355,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { SETUP, TABS, PLAN, LIVE, ALARMS, ABOUT }
+private enum class Screen { WELCOME, SETUP, TABS, PLAN, LIVE, ALARMS, ABOUT }
 
 /**
  * Planner and live trip rise up over the tabs like sheets and sink back down when closed.
