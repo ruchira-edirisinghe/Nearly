@@ -1,0 +1,44 @@
+Asleep on the train home? A normal alarm can't know if the ride will take 70 minutes or 100. Nearly doesn't watch the clock. It watches the map.
+
+Pin the stop you're getting off at, lock your phone and rest. Nearly follows the trip and rings when you're close, whether that's in 50 minutes or two hours.
+
+HOW IT WORKS
+1. Pin your stop. Search for a station or place, drop a pin, or share a location from another map app.
+2. Choose when to wake. At a distance (300 m to 10 km) or a few minutes before you arrive.
+3. Lock your phone and sleep. A notification shows the distance and time left.
+4. Wake up. A full-screen alarm rings until you swipe up.
+
+AN ALARM THAT WAKES YOU
+• Shows over the lock screen
+• Uses alarm volume, so it rings with the phone on silent
+• Starts gently and gets louder, with vibration
+• Can say your stop's name out loud, or flash the torch
+• Swipe up to stop it, so a sleepy tap won't switch it off
+• Snooze by distance: ring again 500 m closer
+
+MADE FOR THE WAY YOU TRAVEL
+• Train, bus, car, motorbike, bicycle and walking
+• Railway lines and stations on the map for train trips
+• Travel times that learn from your own past rides
+• Keeps estimating when GPS drops in a tunnel, and rings if you may have passed your stop
+• Checks less often when you're far away, to save battery
+
+EVERYTHING ELSE
+• Saved places with an emoji and their own wake distance
+• Trip history and weekly stats
+• Share your arrival time with someone who's waiting
+• Home screen widget, Quick Settings tile and app shortcuts
+• An alarm clock for set times, once or on chosen days
+• Light and dark themes, including the map
+• Back up and restore to a file
+
+PRIVATE BY DESIGN
+No account, no ads and no analytics. Your places and trips are saved on your phone. Searches, map views and routes are requested from OpenStreetMap-based services, which receive the locations needed to answer. The privacy policy explains exactly what is sent.
+
+HOW LOCATION IS USED
+During a trip, Nearly reads your location with the app closed or the screen off, because that is when you're asleep. It starts when you tap Start, shows a notification the whole time, and stops when the trip ends.
+
+GOOD TO KNOW
+GPS, battery settings and volume can all affect an alarm. Test it in Settings before your first ride, and set a second alarm for anything you can't miss.
+
+Nearly is open source. Map data © OpenStreetMap contributors.
