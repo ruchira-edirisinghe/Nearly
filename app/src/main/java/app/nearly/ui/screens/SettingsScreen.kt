@@ -62,7 +62,6 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import app.nearly.NearlyApp
 import app.nearly.data.Backup
-import app.nearly.data.RestoreSummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -121,23 +120,7 @@ fun SettingsScreen(
             Toast.makeText(context, if (ok) "Backup saved" else "Couldn't save the backup", Toast.LENGTH_SHORT).show()
         }
     }
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        scope.launch {
-            val file = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }
-                    .getOrNull()?.let(Backup::parse)
-            }
-            val message = if (file == null) {
-                "That isn't a Nearly backup"
-            } else {
-                var summary: RestoreSummary? = null
-                NearlyApp.store.update { current -> Backup.merge(current, file).also { summary = it.second }.first }
-                summary!!.let { "Restored ${it.newTrips} trips, ${it.newPlaces} places and ${it.newAlarms} alarms" }
-            }
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        }
-    }
+    val restore = rememberRestore()
 
     Column(
         Modifier
@@ -231,7 +214,7 @@ fun SettingsScreen(
                 exporter.launch("nearly-backup-${LocalDate.now()}.json")
             }
             LinkRow(Icons.Rounded.Download, Nearly.colors.amber, "Restore", "Add places and trips from a backup file") {
-                importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                restore()
             }
         }
 
