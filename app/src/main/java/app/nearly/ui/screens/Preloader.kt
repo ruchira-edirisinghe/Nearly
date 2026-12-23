@@ -176,7 +176,7 @@ fun Preloader(onFinished: () -> Unit) {
 
 /** A quiet field of twinkling stars behind everything. */
 @Composable
-private fun Stars(modifier: Modifier = Modifier) {
+internal fun Stars(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "stars")
     val twinkle by t.animateFloat(0.3f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "twinkle")
     val stars = remember {

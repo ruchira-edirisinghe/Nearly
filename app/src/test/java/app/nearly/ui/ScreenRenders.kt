@@ -30,6 +30,7 @@ import app.nearly.ui.screens.HomeScreen
 import app.nearly.ui.screens.PlaceEditor
 import app.nearly.ui.screens.LiveTripScreen
 import app.nearly.ui.screens.PermissionsScreen
+import app.nearly.ui.screens.OnboardingScreen
 import app.nearly.ui.screens.Preloader
 import app.nearly.ui.screens.SettingsScreen
 import app.nearly.ui.screens.StatsScreen
@@ -151,6 +152,18 @@ class ScreenRenders {
     @Test fun settingsLight() = settings(false)
 
     @Test fun permissions() = render("08-permissions", false) { PermissionsScreen(onDone = {}) }
+
+    private fun welcome(name: String, step: Int, settings: Settings = Settings(name = "Ruchira")) = render(name, true) {
+        OnboardingScreen(settings, started = true, onChange = {}, onDone = {}, firstStep = step)
+    }
+    @Test fun welcome() = welcome("25-welcome", 0)
+    @Test fun welcomeName() = welcome("26-welcome-name", 1)
+    @Test fun welcomeTravel() = welcome("27-welcome-travel", 2)
+    @Test fun welcomePermissions() = welcome("28-welcome-permissions", 3)
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    @Test fun welcomeSmall() = welcome("29-welcome-small", 0)
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    @Test fun welcomeTravelSmall() = welcome("30-welcome-travel-small", 2)
 
     /** Frames of the opening animation, as a filmstrip. */
     @Test fun preloader() {

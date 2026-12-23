@@ -84,7 +84,7 @@ object Perms {
 
 @SuppressLint("BatteryLife")
 @Composable
-fun PermissionsScreen(onDone: () -> Unit) {
+fun PermissionsScreen(onDone: () -> Unit, header: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
@@ -110,6 +110,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        header()
         Illustration(Art.SETUP, Modifier.reveal(0), height = 200.dp)
         Text("Before your first trip", style = MaterialTheme.typography.headlineMedium, color = Nearly.colors.text)
         Text(
