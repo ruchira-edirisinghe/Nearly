@@ -49,7 +49,11 @@ object Backup {
         val newAlarms = backup.clockAlarms.filter { it.id !in alarmIds }
         val merged = current.copy(
             clockAlarms = current.clockAlarms + newAlarms,
-            settings = backup.settings.copy(onboardingDone = current.settings.onboardingDone),
+            settings = backup.settings.copy(
+                onboardingDone = current.settings.onboardingDone,
+                // Backups made before Nearly asked for a name don't have one.
+                name = backup.settings.name.ifBlank { current.settings.name },
+            ),
             favorites = current.favorites + newPlaces,
             history = (current.history + newTrips).sortedByDescending { it.startedAt }.take(Store.MAX_HISTORY),
         )
