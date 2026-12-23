@@ -1,8 +1,10 @@
 package app.nearly
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
@@ -68,12 +70,17 @@ import app.nearly.ui.screens.Perms
 import app.nearly.ui.screens.PermissionsScreen
 import app.nearly.ui.screens.PlanScreen
 import app.nearly.ui.theme.NearlyTheme
+import app.nearly.ui.theme.isDark
 import app.nearly.ui.screens.UpdateSheet
 import app.nearly.ui.screens.AlarmsScreen
 import app.nearly.ui.screens.AboutScreen
 import app.nearly.update.UpdateState
 import app.nearly.update.Updater
 import java.util.UUID
+
+/** Behind the three-button navigation bar; the same values Android uses by default. */
+private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
 class MainActivity : ComponentActivity() {
     /** A place handed to us by another app ("Share" / "Open with" from a map). */
@@ -95,6 +102,14 @@ class MainActivity : ComponentActivity() {
             val data by store.data.collectAsStateWithLifecycle()
             val live by ActiveTrip.state.collectAsStateWithLifecycle()
             var preloading by rememberSaveable { mutableStateOf(coldStart) }
+            // Status bar icons follow the theme picked in Nearly, which can differ from the phone's.
+            val dark = isDark(data.settings.theme)
+            LaunchedEffect(dark) {
+                enableEdgeToEdge(
+                    SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+                )
+            }
             Box(Modifier.fillMaxSize()) {
             NearlyTheme(data.settings.theme) {
                 var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
