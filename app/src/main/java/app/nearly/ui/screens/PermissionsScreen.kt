@@ -119,7 +119,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
 
         PermRow(
             Modifier.reveal(1),
-            Icons.Rounded.MyLocation, Nearly.colors.primary, "Location", "Follows you to your stop. Only during a trip.",
+            Icons.Rounded.MyLocation, Nearly.colors.primary, "Location", "Finds you while you plan, and follows you to your stop during a trip, even with Nearly closed or the screen off.",
             done = loc, required = true,
         ) {
             locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
