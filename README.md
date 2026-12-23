@@ -304,19 +304,19 @@ You need **JDK 17** and the **Android SDK** (Android Studio has both).
 git clone https://github.com/ruchira-edirisinghe/Nearly.git
 cd Nearly
 
-./gradlew :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest    # engine, parsing, estimate and stats tests
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleGithubDebug      # app/build/outputs/apk/github/debug/app-github-debug.apk
+./gradlew :app:testGithubDebugUnitTest  # engine, parsing, estimate and stats tests
+adb install -r app/build/outputs/apk/github/debug/app-github-debug.apk
 ```
 
 **Screenshots without a phone.** Every screen in this README is drawn on the JVM with Robolectric. Run this to get fresh PNGs in `app/build/renders/`:
 
 ```sh
-./gradlew :app:testDebugUnitTest --tests "app.nearly.ui.ScreenRenders"
-./gradlew :app:testDebugUnitTest --tests "app.nearly.ui.MapRenders"   # needs internet for map tiles
+./gradlew :app:testGithubDebugUnitTest --tests "app.nearly.ui.ScreenRenders"
+./gradlew :app:testGithubDebugUnitTest --tests "app.nearly.ui.MapRenders"   # needs internet for map tiles
 ```
 
-**Signed release builds.** Put a `keystore.properties` in the project root (it's git-ignored) and run `./gradlew :app:assembleRelease`:
+**Signed release builds.** Put a `keystore.properties` in the project root (it's git-ignored) and run `./gradlew :app:assembleGithubRelease` for the APK, or `:app:bundlePlayRelease` for Google Play:
 
 ```properties
 storeFile=/path/to/your-release.jks
@@ -324,6 +324,8 @@ storePassword=...
 keyAlias=...
 keyPassword=...
 ```
+
+**Two editions.** `github` finds and installs its own updates from this repo's releases. `play` leaves that to the Play Store, so it has no updater and asks for two fewer permissions. Everything else is the same.
 
 <details>
 <summary><b>What's inside</b></summary>

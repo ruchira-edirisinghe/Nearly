@@ -29,7 +29,7 @@ import java.io.File
 
 /**
  * Renders the home-screen widget at its three sizes, live and idle, on a wallpaper-ish backdrop.
- * Run: ./gradlew :app:testDebugUnitTest --tests "app.nearly.ui.WidgetRenders"  → app/build/renders/
+ * Run: ./gradlew :app:testGithubDebugUnitTest --tests "app.nearly.ui.WidgetRenders"  → app/build/renders/
  */
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
 @RunWith(RobolectricTestRunner::class)

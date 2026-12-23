@@ -27,7 +27,7 @@ import java.io.File
 /**
  * Renders the trip notification's custom layouts the way the shade shows them (approximately:
  * the real header and actions come from the system).
- * Run: ./gradlew :app:testDebugUnitTest --tests "app.nearly.ui.NotificationRenders"  → app/build/renders/
+ * Run: ./gradlew :app:testGithubDebugUnitTest --tests "app.nearly.ui.NotificationRenders"  → app/build/renders/
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

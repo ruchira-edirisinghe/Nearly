@@ -46,7 +46,7 @@ import java.io.File
 
 /**
  * Renders every main screen to PNG with sample data, without an emulator.
- * Run: ./gradlew :app:testDebugUnitTest --tests "app.nearly.ui.ScreenRenders"  → app/build/renders/
+ * Run: ./gradlew :app:testGithubDebugUnitTest --tests "app.nearly.ui.ScreenRenders"  → app/build/renders/
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
