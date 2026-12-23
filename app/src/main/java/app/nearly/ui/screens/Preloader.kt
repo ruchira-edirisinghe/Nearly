@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +50,7 @@ private const val WORD = "Nearly"
  * Opening animation. It starts from exactly what the system splash shows (the icon in a circle on
  * the night sky), so the hand-over is invisible, then:
  * the icon gives a little pulse while radius rings ripple out of the pin, it rises and shrinks as
- * "Nearly" writes itself in letter by letter, and the whole scene fades and zooms into the app.
+ * "Nearly" writes itself in letter by letter over the maker's name, and the whole scene fades and zooms into the app.
  */
 @Composable
 fun Preloader(onFinished: () -> Unit) {
@@ -152,6 +154,22 @@ fun Preloader(onFinished: () -> Unit) {
                     )
                 }
             }
+        }
+        // Who made it, at the foot of the screen, clear of the navigation bar.
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 28.dp)
+                .graphicsLayer {
+                    val p = (word.value / 0.5f).coerceIn(0f, 1f)
+                    alpha = p
+                    translationY = (1f - p) * 10.dp.toPx()
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("Made by", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f))
+            Text(AboutInfo.AUTHOR, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color(0xFF3FD0E0))
         }
     }
 }
