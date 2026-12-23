@@ -228,7 +228,7 @@ fun SettingsScreen(
             }
         }
 
-        NearlyCard(Modifier.reveal(5).fillMaxWidth()) {
+        if (BuildConfig.SELF_UPDATE) NearlyCard(Modifier.reveal(5).fillMaxWidth()) {
             Text("Updates", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
             ToggleRow(
                 Icons.Rounded.Autorenew, Nearly.colors.primary, "Check when the app opens",

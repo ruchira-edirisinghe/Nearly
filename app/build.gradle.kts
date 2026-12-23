@@ -36,6 +36,21 @@ android {
         }
     }
 
+    // Two editions of the same app. Google Play doesn't allow apps that update themselves,
+    // so the updater and its permissions exist only in the one published on GitHub.
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            isDefault = true
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
+    }
+
     buildTypes {
         release {
             // R8 stays off until a shrunk build has been checked on a real phone:

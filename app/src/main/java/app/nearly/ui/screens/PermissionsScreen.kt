@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.nearly.BuildConfig
 import app.nearly.tracking.Notifications
 import app.nearly.ui.components.IconTile
 import app.nearly.ui.components.NearlyCard
@@ -147,11 +148,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
             Icons.Rounded.BatteryChargingFull, Nearly.colors.green, "No battery limits", "Stops Android pausing Nearly mid-trip.",
             done = bat, required = false,
         ) {
-            runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")),
-                )
-            }.onFailure { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            openBatterySettings(context)
         }
         if (Perms.aggressiveOem) {
             NearlyCard(color = Nearly.colors.amber.copy(alpha = 0.14f)) {
@@ -192,6 +189,14 @@ fun PermissionsScreen(onDone: () -> Unit) {
             Text("Location is required: without it Nearly can't tell when you're close.", style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted)
         }
     }
+}
+
+/** One tap in the GitHub edition; on Play, which restricts that dialog, the system's list of apps. */
+private fun openBatterySettings(context: Context) {
+    val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+    val list = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+    val first = if (BuildConfig.SELF_UPDATE) direct else list
+    runCatching { context.startActivity(first) }.onFailure { runCatching { context.startActivity(list) } }
 }
 
 @Composable

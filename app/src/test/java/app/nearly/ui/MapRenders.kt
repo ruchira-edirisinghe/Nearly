@@ -35,7 +35,7 @@ import java.io.File
 
 /**
  * Renders the map screens with real OpenStreetMap tiles (needs internet), without an emulator.
- * Run: ./gradlew :app:testDebugUnitTest --tests "app.nearly.ui.MapRenders"  → app/build/renders/
+ * Run: ./gradlew :app:testGithubDebugUnitTest --tests "app.nearly.ui.MapRenders"  → app/build/renders/
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
