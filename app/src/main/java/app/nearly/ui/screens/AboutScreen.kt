@@ -130,7 +130,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 ) { Text("RE", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Designed and built by", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
+                    Text("Made by", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
                     Text(AboutInfo.AUTHOR, style = MaterialTheme.typography.titleLarge, color = Color.White)
                 }
             }
