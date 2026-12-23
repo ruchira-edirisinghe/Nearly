@@ -105,12 +105,15 @@ private val NearlyType = Typography(
 )
 
 @Composable
+fun isDark(choice: ThemeChoice): Boolean = when (choice) {
+    ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+    ThemeChoice.LIGHT -> false
+    ThemeChoice.DARK -> true
+}
+
+@Composable
 fun NearlyTheme(choice: ThemeChoice = ThemeChoice.SYSTEM, forceDark: Boolean = false, content: @Composable () -> Unit) {
-    val dark = forceDark || when (choice) {
-        ThemeChoice.SYSTEM -> isSystemInDarkTheme()
-        ThemeChoice.LIGHT -> false
-        ThemeChoice.DARK -> true
-    }
+    val dark = forceDark || isDark(choice)
     val c = if (dark) DarkNearly else LightNearly
     val scheme = if (dark) {
         darkColorScheme(
