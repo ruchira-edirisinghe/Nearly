@@ -221,6 +221,7 @@ class TrackingService : LifecycleService() {
         live = current.copy(ringing = true, ringReason = event.reason)
         publish()
         player.start(current.plan.alarm, Fmt.announcement(current.plan.destination.name, current.snapshot.distanceM))
+        Notifications.clearForAlarm(this)
         nm.notify(Notifications.ID_ALARM, Notifications.alarm(this, live!!))
         store.data.value.activeRecordId?.let { id ->
             store.data.value.history.firstOrNull { it.id == id }?.let {
