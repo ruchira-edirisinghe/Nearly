@@ -102,6 +102,8 @@ enum class ThemeChoice { SYSTEM, LIGHT, DARK }
 
 @Serializable
 data class Settings(
+    /** What to call you, or blank. Only ever shown in the app. */
+    val name: String = "",
     val defaults: AlarmConfig = AlarmConfig(),
     val defaultMode: TravelMode = TravelMode.TRAIN,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
@@ -114,7 +116,11 @@ data class Settings(
     val checkUpdates: Boolean = true,
     /** A version the user chose to skip, so it isn't offered again on every open. */
     val skippedUpdate: String? = null,
-)
+) {
+    companion object {
+        const val MAX_NAME = 30
+    }
+}
 
 /** A plain alarm clock: rings at a time of day, once or on chosen weekdays. */
 @Serializable

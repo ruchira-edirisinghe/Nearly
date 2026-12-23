@@ -86,6 +86,7 @@ fun HomeScreen(
     onOpenAlarms: () -> Unit = {},
     onSaveFavorite: (Favorite) -> Unit = {},
     onDeleteFavorite: (Favorite) -> Unit = {},
+    name: String = "",
 ) {
     var editing by remember { mutableStateOf<Favorite?>(null) }
     val zone = remember { ZoneId.systemDefault() }
@@ -108,7 +109,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Column(Modifier.reveal(0)) {
-            Text(greeting, style = MaterialTheme.typography.bodyMedium, color = Nearly.colors.textMuted)
+            Text(if (name.isBlank()) greeting else "$greeting, ${name.trim()}", style = MaterialTheme.typography.bodyMedium, color = Nearly.colors.textMuted)
             Text(if (live != null) "Rest easy, we're watching" else "Where to next?", style = MaterialTheme.typography.headlineMedium, color = Nearly.colors.text)
         }
 

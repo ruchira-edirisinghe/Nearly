@@ -245,6 +245,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenAlarms = { alarmsOpen = true },
                                 onSaveFavorite = store::upsertFavorite,
                                 onDeleteFavorite = { store.deleteFavorite(it.id) },
+                                name = data.settings.name,
                             )
                             Tab.TRIPS -> TripsScreen(data.history, pad, onAgain = ::openPlan, onDelete = store::deleteRecord, onRestore = store::upsertRecord)
                             Tab.STATS -> StatsScreen(data.history, pad)

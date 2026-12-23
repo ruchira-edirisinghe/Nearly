@@ -53,6 +53,14 @@ class BackupTest {
     }
 
     @Test
+    fun restoringBringsTheNameBackButNeverBlanksIt() {
+        val here = AppData(settings = Settings(name = "Ruchira"))
+        fun restored(name: String) = Backup.merge(here, BackupFile(exportedAt = 0, settings = Settings(name = name), favorites = emptyList(), history = emptyList())).first.settings.name
+        assertEquals("Ruchira", restored(""))
+        assertEquals("Nimal", restored("Nimal"))
+    }
+
+    @Test
     fun rejectsOtherFiles() {
         assertNull(Backup.parse("""{"hello": 1}"""))
         assertNull(Backup.parse("not json"))

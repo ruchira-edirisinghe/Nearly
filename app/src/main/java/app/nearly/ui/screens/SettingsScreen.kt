@@ -151,6 +151,13 @@ fun SettingsScreen(
     ) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium, color = Nearly.colors.text)
 
+        NearlyCard(Modifier.reveal(0).fillMaxWidth()) {
+            var name by remember(settings.name) { mutableStateOf(settings.name) }
+            NearlyField(name, { v -> name = v.take(Settings.MAX_NAME); onChange { it.copy(name = name) } }, "Your name")
+            Spacer(Modifier.height(8.dp))
+            Text("Greets you on Home. It stays on this phone.", style = MaterialTheme.typography.bodySmall, color = Nearly.colors.textMuted)
+        }
+
         NearlyCard(Modifier.reveal(1).fillMaxWidth()) {
             Text("Appearance", style = MaterialTheme.typography.titleMedium, color = Nearly.colors.text)
             Spacer(Modifier.height(12.dp))
