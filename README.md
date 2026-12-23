@@ -70,6 +70,12 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
 
 <table>
   <tr>
+    <td align="center"><img src="docs/screenshots/25-welcome-dark.png" width="200"><br><sub><b>Welcome</b>, the first time you open it</sub></td>
+    <td align="center"><img src="docs/screenshots/26-welcome-name-dark.png" width="200"><br><sub><b>Your name</b>, if you like</sub></td>
+    <td align="center"><img src="docs/screenshots/27-welcome-travel-dark.png" width="200"><br><sub><b>How you travel</b>, and how early to wake you</sub></td>
+    <td align="center"><img src="docs/screenshots/28-welcome-permissions-dark.png" width="200"><br><sub><b>Permissions</b>, so the alarm really rings</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/screenshots/10-plan-light.png" width="200"><br><sub><b>Plan</b>, pin your stop on the map</sub></td>
     <td align="center"><img src="docs/screenshots/09-live-map-light.png" width="200"><br><sub><b>Live map</b>, you, your stop and the line</sub></td>
     <td align="center"><img src="docs/screenshots/09-live-map-dark.png" width="200"><br><sub><b>Night map</b>, easy on sleepy eyes</sub></td>
