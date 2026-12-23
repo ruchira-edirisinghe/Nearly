@@ -71,6 +71,7 @@ class ClockAlarmService : LifecycleService() {
         val ringing = ClockRinging(alarm, time)
         _current.value = ringing
 
+        Notifications.clearForAlarm(this)
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED else 0
         val started = runCatching { ServiceCompat.startForeground(this, Notifications.ID_CLOCK, notification(ringing), type) }
         if (started.isFailure) nm.notify(Notifications.ID_CLOCK, notification(ringing))

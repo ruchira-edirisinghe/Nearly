@@ -168,6 +168,16 @@ object Notifications {
             .setContentIntent(openApp(context))
             .build()
 
+    /**
+     * Call right before posting an alarm. Android 16 groups an app's notifications, and an alarm that
+     * joins a group rings without lighting up the screen, so it has to be alone.
+     */
+    fun clearForAlarm(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.cancel(ID_PRE)
+        nm.cancel(ID_GPS)
+    }
+
     fun canUseFullScreen(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < 34) return true
         return context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
