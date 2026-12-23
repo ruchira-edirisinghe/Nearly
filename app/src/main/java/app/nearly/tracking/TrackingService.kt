@@ -8,12 +8,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.Location
+import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationListenerCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import app.nearly.NearlyApp
@@ -27,6 +29,7 @@ import app.nearly.engine.Fix
 import app.nearly.engine.Fmt
 import app.nearly.engine.Geo
 import app.nearly.engine.LocationPolicy
+import app.nearly.engine.StillCheck
 import app.nearly.engine.TripClock
 import app.nearly.engine.TripEngine
 import app.nearly.engine.TripEvent
@@ -59,12 +62,28 @@ class TrackingService : LifecycleService() {
     private var currentPolicy: LocationPolicy? = null
     private var ticker: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var still = StillCheck()
+    private var gpsLook: Job? = null
     private val store get() = NearlyApp.store
     private val nm get() = getSystemService(NotificationManager::class.java)
 
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
-            result.locations.forEach(::onLocation)
+            result.locations.forEach {
+                still.onPosition(GeoPoint(it.latitude, it.longitude), SystemClock.elapsedRealtime())
+                if (!still.stuck) onLocation(it)
+            }
+            checkIfStill()
+        }
+    }
+
+    /** Positions straight from the GPS chip, only while [lookWithGps] runs. */
+    private val gpsListener = LocationListenerCompat { loc ->
+        onLocation(loc, direct = true)
+        // One good look is enough. After an unlikely jump, stay on until it's settled.
+        if (engine?.doubting != true) {
+            still.onGps(GeoPoint(loc.latitude, loc.longitude), if (loc.hasAccuracy()) loc.accuracy.toDouble() else 100.0)
+            gpsLook?.cancel()
         }
     }
 
@@ -138,17 +157,48 @@ class TrackingService : LifecycleService() {
                 handle(e.onTick(SystemClock.elapsedRealtime()))
                 publish()
                 applyPolicy(e.policy())
+                checkIfStill()
             }
         }
     }
 
-    private fun onLocation(loc: Location) {
+    /** Play services can miss that a smooth train has left, so look for ourselves (see [StillCheck]). */
+    private fun checkIfStill() {
+        val e = engine ?: return
+        if (live?.ringing == true || gpsLook?.isActive == true) return
+        if (still.due(SystemClock.elapsedRealtime(), e.policy().intervalMs)) lookWithGps()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun lookWithGps() {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+        if (fine != PackageManager.PERMISSION_GRANTED) return
+        val lm = getSystemService(LocationManager::class.java)
+        val awake = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nearly:gps")
+        gpsLook = lifecycleScope.launch {
+            awake.acquire(GPS_LOOK_MS + 5_000)
+            try {
+                // Fails on phones without a GPS chip, where Play services is all there is.
+                runCatching {
+                    lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, gpsListener, Looper.getMainLooper())
+                }
+                delay(GPS_LOOK_MS)
+            } finally {
+                lm.removeUpdates(gpsListener)
+                if (awake.isHeld) awake.release()
+            }
+        }
+    }
+
+    private fun onLocation(loc: Location, direct: Boolean = false) {
         val e = engine ?: return
         val fix = Fix(
             point = GeoPoint(loc.latitude, loc.longitude),
             accuracyM = if (loc.hasAccuracy()) loc.accuracy.toDouble() else 100.0,
             speedMps = if (loc.hasSpeed()) loc.speed.toDouble() else null,
             timeMs = TripClock.fixTimeMs(loc.elapsedRealtimeNanos, SystemClock.elapsedRealtime()),
+            direct = direct,
         )
         live = live?.copy(position = fix.point)
         handle(e.onFix(fix))
@@ -197,6 +247,8 @@ class TrackingService : LifecycleService() {
     private fun finish(outcome: TripOutcome) {
         player.stop()
         ticker?.cancel()
+        gpsLook?.cancel()
+        still = StillCheck()
         fused.removeLocationUpdates(callback)
         releaseWakeLock()
         val snap = engine?.snapshot
@@ -295,6 +347,8 @@ class TrackingService : LifecycleService() {
         const val ACTION_SNOOZE = "app.nearly.SNOOZE"
         const val ACTION_DISMISS = "app.nearly.DISMISS"
         private const val TICK_MS = 10_000L
+        /** Long enough for a first position outdoors, short enough to spare the battery indoors. */
+        private const val GPS_LOOK_MS = 20_000L
 
         /** Saves [plan] as the active trip and starts tracking. Call while the app is in the foreground. */
         fun startTrip(context: Context, plan: TripPlan) {
