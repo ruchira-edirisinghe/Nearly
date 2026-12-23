@@ -88,6 +88,12 @@ class TripEngine(
     private val alarm = plan.alarm
     private val mode = plan.mode
 
+    /** Fastest we believe this trip can go. Starts from the mode and rises if we turn out to be faster. */
+    private var topSpeedMps = mode.maxKmh / 3.6 * 1.5
+    /** A fix that was too far away to believe, kept to see whether the next ones carry on from it. */
+    private var doubted: Fix? = null
+    private var doubts = 0
+
     /** Feed a new location. Returns the events it caused, in order. */
     fun onFix(fix: Fix): List<TripEvent> {
         val events = mutableListOf<TripEvent>()
@@ -172,8 +178,10 @@ class TripEngine(
         val dist = snapshot.distanceM ?: return LocationPolicy(2_000, true)
         val toBoundary = dist - boundaryMeters()
         if (snapshot.alarmFired && !snapshot.snoozed) return LocationPolicy(5_000, true)
-        // Worst case: how soon could we hit the boundary at this mode's top speed?
-        val worstSeconds = max(0.0, toBoundary) / (mode.maxKmh / 3.6)
+        // An unlikely jump: look again right away to find out whether it was real.
+        if (doubts in 1..MAX_QUICK_LOOKS) return LocationPolicy(2_000, true)
+        // Worst case: how soon could we hit the boundary at this mode's top speed, or our own if faster?
+        val worstSeconds = max(0.0, toBoundary) / max(mode.maxKmh / 3.6, smoothedSpeed * 1.2)
         val ceiling = if (batterySaver) 120_000L else 45_000L
         val interval = (worstSeconds * 1000 * 0.25).toLong().coerceIn(2_000L, ceiling)
         val high = toBoundary < 5_000 || worstSeconds < 8 * 60 || snapshot.snoozed
@@ -203,12 +211,31 @@ class TripEngine(
             return prev == null || fix.timeMs - prev.timeMs > lostAfterMs()
         }
         if (prev == null) return true
-        val dt = (fix.timeMs - prev.timeMs) / 1000.0
-        if (dt <= 0) return false
-        // Reject teleports that a vehicle of this mode can't do, unless accuracy explains them.
-        val hop = Geo.distance(prev.point, fix.point) - fix.accuracyM - prev.accuracyM
-        return hop / dt <= mode.maxKmh / 3.6 * 1.5
+        if (fix.timeMs <= prev.timeMs) return false
+        // Don't believe a jump this trip can't make, unless accuracy explains it.
+        if (speedBetween(prev, fix) <= topSpeedMps) {
+            doubted = null
+            doubts = 0
+            return true
+        }
+        // One such fix is usually a GPS glitch, and a wrong position tends to stay put. If the next
+        // fixes keep moving on from it, we really are faster: a 300 km/h train, or a bus on a "walk".
+        val first = doubted?.takeIf { it.timeMs < fix.timeMs }
+        val since = first?.let { speedBetween(it, fix) }
+        if (since != null && since >= topSpeedMps / 2 && since <= FASTEST_VEHICLE_MPS) {
+            topSpeedMps = max(topSpeedMps, min(since * 1.5, FASTEST_VEHICLE_MPS))
+            doubted = null
+            doubts = 0
+            return true
+        }
+        if (since == null || since > FASTEST_VEHICLE_MPS) doubted = fix
+        doubts++
+        return false
     }
+
+    /** Slowest speed in m/s that explains getting from [a] to [b], given how accurate both fixes are. */
+    private fun speedBetween(a: Fix, b: Fix): Double =
+        max(0.0, Geo.distance(a.point, b.point) - a.accuracyM - b.accuracyM) / ((b.timeMs - a.timeMs) / 1000.0)
 
     private fun effective(dist: Double, accuracy: Double) = max(0.0, dist - min(accuracy, 300.0) * 0.5)
 
@@ -296,6 +323,10 @@ class TripEngine(
         const val SNOOZE_MAX_MS = 3 * 60_000L
         const val MIN_SNOOZE_TARGET_M = 150.0
         const val MIN_TIME_TRIGGER_M = 300.0
+        /** Nothing on rails or roads goes faster than about 500 km/h. */
+        const val FASTEST_VEHICLE_MPS = 500 / 3.6
+        /** Quick looks after an unlikely jump before going back to the usual, battery-friendly pace. */
+        const val MAX_QUICK_LOOKS = 10
 
         fun defaultRouteFactor(mode: TravelMode) = when (mode) {
             TravelMode.TRAIN -> 1.15
