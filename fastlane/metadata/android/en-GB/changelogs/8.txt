@@ -1,5 +1,0 @@
-First release on Google Play.
-• Wakes you before your stop, by distance or by time
-• Trains, buses, cars, motorbikes, bicycles and walking
-• Full-screen alarm over the lock screen
-• Widget, trip history and an alarm clock
