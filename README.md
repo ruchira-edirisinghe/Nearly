@@ -269,11 +269,12 @@ flowchart LR
 - **No account, no sign-up, no analytics, no ads.**
 - Trips, places and settings live in one file on your phone (`nearly.json`) and never leave it.
 - The only network calls are for map tiles, place search and routes, all to open OpenStreetMap services, plus a check of this repo's releases on GitHub for updates (you can turn it off). None of them need a key, and none of them know who you are.
-- Your location is used only while a trip is running.
+- Your location is used only while you plan a trip or one is running.
+- The full story is in the **[privacy policy](PRIVACY.md)** and **[terms of use](TERMS.md)**.
 
 | Permission | Why Nearly asks |
 | --- | --- |
-| Location | Follows you to your stop, only during a trip |
+| Location | Shows where you are while you plan, and follows you to your stop during a trip |
 | Notifications | Shows the distance left and rings the alarm |
 | Full-screen alarm | Lights the alarm up over the lock screen |
 | No battery limits (recommended) | Stops Android from pausing Nearly mid-trip |
