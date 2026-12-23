@@ -150,6 +150,49 @@ class TripEngineTest {
         assertEquals(before, engine.snapshot.distanceM)
     }
 
+    /** Leaves the station at rest, then holds [kmh], with fixes only as often as the engine asks for them. */
+    private fun ridePolling(engine: TripEngine, kmh: Double): Pair<TripEvent.Alarm, Double>? {
+        val total = Geo.distance(fort, mirigama)
+        var t = 0L
+        while (kmh / 3.6 * t / 1000.0 < total) {
+            val p = Geo.interpolate(fort, mirigama, kmh / 3.6 * t / 1000.0 / total)
+            engine.onFix(Fix(p, 15.0, if (t == 0L) 0.0 else kmh / 3.6, t)).forEach {
+                if (it is TripEvent.Alarm) return it to Geo.distance(p, mirigama)
+            }
+            t += engine.policy().intervalMs
+        }
+        return null
+    }
+
+    @Test
+    fun ringsInTimeOnAHighSpeedTrain() {
+        for (kmh in listOf(160.0, 200.0, 300.0)) {
+            val rang = ridePolling(TripEngine(plan(), 0), kmh)
+            assertNotNull("missed the stop at $kmh km/h", rang)
+            assertEquals(AlarmReason.REACHED_RADIUS, rang!!.first.reason)
+            assertTrue("rang at ${rang.second} at $kmh km/h", rang.second in 1_500.0..2_010.0)
+        }
+    }
+
+    @Test
+    fun ringsWhenTheTripIsFasterThanTheChosenMode() {
+        // "Walk" was picked, but they got on a bus.
+        val rang = ridePolling(TripEngine(plan(mode = TravelMode.WALK), 0), 50.0)
+        assertNotNull("missed the stop", rang)
+        assertTrue("rang at ${rang!!.second}", rang.second in 1_500.0..2_010.0)
+    }
+
+    @Test
+    fun ignoresAWrongPositionThatStaysPut() {
+        // On-board Wi-Fi can report the place it was last mapped, over and over.
+        val engine = TripEngine(plan(), 0)
+        engine.onFix(Fix(fort, 15.0, 12.0, 0))
+        for (t in 10_000L..120_000L step 10_000L) {
+            val events = engine.onFix(Fix(mirigama, 40.0, null, t))
+            assertTrue("rang after $t ms", events.none { it is TripEvent.Alarm })
+        }
+    }
+
     @Test
     fun pollsRarelyFarAwayAndOftenNearby() {
         val far = TripEngine(plan(), 0, batterySaver = true)
