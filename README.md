@@ -236,7 +236,7 @@ The more you ride, the better it gets: once you've done a trip a few times, Near
 </td><td valign="top">
 
 ### 👋 About
-- Made by **[Ruchira Edirisinghe](https://ruchiraedirisinghe.vercel.app)**; tap **Settings → About Nearly** for the portfolio link, source, licence and every credit
+- Made by **[Ruchira Edirisinghe](https://ruchiraedirisinghe.com)**; tap **Settings → About Nearly** for the portfolio link, source, licence and every credit
 
 </td></tr>
 </table>
@@ -390,7 +390,7 @@ Found something odd? [Open an issue](https://github.com/ruchira-edirisinghe/Near
 
 ## 📄 License
 
-[MIT](LICENSE) © 2026 [Ruchira Edirisinghe](https://ruchiraedirisinghe.vercel.app) · [Portfolio](https://ruchiraedirisinghe.vercel.app)
+[MIT](LICENSE) © 2026 [Ruchira Edirisinghe](https://ruchiraedirisinghe.com) · [Portfolio](https://ruchiraedirisinghe.com)
 
 <div align="center">
 <br>
